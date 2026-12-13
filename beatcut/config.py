@@ -34,6 +34,8 @@ DEFAULTS: dict = {
                               # happy / energetic, or 0 (sad) .. 1 (happy)
         "beats_per_cut": "auto",  # auto = cuts on bar lines, shot length follows the song's energy;
                                   # a number = a cut every so many beats, as in the first version
+        "band": 0.5,          # how much of the calm-to-energetic scale the parts of one song are spread over
+        "swing": 3.0,         # across the band, the cutting gets this many times as fast (beats.make_music_slots)
         "shot_range": [6.0, 2.5],  # wanted seconds per shot in the calmest / most energetic music
         "shot_limits": [2.0, 8.0],  # no shot shorter or longer than this, where the bar length allows
         "beat_offset": 0,     # start counting at a later beat (0 .. beats_per_cut - 1)

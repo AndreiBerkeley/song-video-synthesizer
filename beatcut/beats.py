@@ -82,10 +82,12 @@ def detect_beats(song: str | Path) -> dict:
         onset_envelope=envelope, sr=SAMPLE_RATE, hop_length=HOP, trim=False
     )
     frames = whole_grid(np.asarray(frames, dtype=int), len(envelope))
-    key, valence = detect_key(librosa.feature.chroma_cqt(y=y, sr=SAMPLE_RATE, hop_length=HOP * 4))
     tempo = float(np.atleast_1d(tempo)[0])
+    measures = frame_measures(y)
+    frames, tempo = slower_count(frames, tempo, measures["mel"])
+    key, valence = detect_key(librosa.feature.chroma_cqt(y=y, sr=SAMPLE_RATE, hop_length=HOP * 4))
     return {
-        **song_structure(y, np.asarray(frames, dtype=int), tempo),
+        **song_structure(y, np.asarray(frames, dtype=int), tempo, measures),
         "tempo": tempo,
         "duration": y.size / SAMPLE_RATE,
         "beat_times": librosa.frames_to_time(frames, sr=SAMPLE_RATE, hop_length=HOP),
@@ -111,6 +113,36 @@ def whole_grid(frames: np.ndarray, count: int) -> np.ndarray:
     before = np.arange(frames[0] - step, -0.5, -step)[::-1]
     after = np.arange(frames[-1] + step, count - 0.5 * step, step)
     return np.concatenate([np.round(before), frames, np.round(after)]).astype(int)
+
+
+FAST = 140.0   # beats a minute above which a reading is taken to be double the pace people would count
+BASS = 150.0   # Hz; the beat people count is where the bass and the bass drum fall
+
+
+def slower_count(frames: np.ndarray, tempo: float, mel: np.ndarray) -> tuple[np.ndarray, float]:
+    """Count a fast reading at half its pace, keeping the half of the beats that carry the bass.
+
+    A beat tracker can lock on twice the pace a listener would tap: "Take Me Home, Country Roads" is read at
+    161 beats a minute and counted at about 82. Which is right cannot always be told from the sound, and for
+    energy it does not matter (tempo plays no part in it). For cutting it does: four of the tracker's beats
+    would then be half a bar, and a cut on such a "bar line" can fall in the middle of a real bar. Counting
+    too slowly has no such cost, since every second real bar line is still a bar line. So above FAST beats
+    a minute every other beat is dropped. The ones kept are those on which the low end (below BASS Hz) is
+    stronger: in the song above the bass is 1.4 times as strong on them as on the beats between.
+    The threshold is our choice; the reasoning is the one just given.
+    """
+    if tempo <= FAST or len(frames) < 8:
+        return frames, tempo
+    low = mel[: max(1, int(np.searchsorted(_mel_frequencies(mel.shape[0]), BASS)))].sum(axis=0)
+    on_beat = np.array([low[max(f - 2, 0):f + 3].max() for f in np.clip(frames, 0, len(low) - 1)])
+    first = 0 if np.median(on_beat[0::2]) >= np.median(on_beat[1::2]) else 1
+    return frames[first::2], tempo / 2.0
+
+
+def _mel_frequencies(count: int) -> np.ndarray:
+    import librosa
+
+    return librosa.mel_frequencies(n_mels=count, fmax=SAMPLE_RATE / 2)
 
 
 def per_beat(values: np.ndarray, frames: np.ndarray) -> np.ndarray:
@@ -269,11 +301,12 @@ def mood_from_sound(measures: dict) -> float | None:
     return float(np.clip((raw - sad) / (happy - sad), 0.0, 1.0))
 
 
-def song_structure(y: np.ndarray, frames: np.ndarray, tempo: float) -> dict:
+def song_structure(y: np.ndarray, frames: np.ndarray, tempo: float, measures: dict | None = None) -> dict:
     """Bars, sections, the energy (arousal) of every beat and the mood of the song."""
     import librosa
 
-    measures = frame_measures(y)
+    if measures is None:
+        measures = frame_measures(y)
     mel = measures["mel"]
     low = per_beat(mel[librosa.mel_frequencies(n_mels=64, fmax=SAMPLE_RATE / 2) <= LOW_BAND], frames)
     phase = bar_phase(low)
@@ -337,7 +370,7 @@ FLAT = 0.25  # a song whose parts differ by less than this, against songs in gen
 
 
 def film_energy(beats: dict, tone: float, song_start: float = 0.0, max_duration: float | None = None,
-                shift: float = 0.0) -> np.ndarray:
+                shift: float = 0.0, band: float | None = None) -> np.ndarray:
     """The energy of every beat as the film uses it: the song's own rise and fall, around the film's tone.
 
     Measured against songs in general, the parts of one song lie close together: a quiet song's verse
@@ -360,7 +393,7 @@ def film_energy(beats: dict, tone: float, song_start: float = 0.0, max_duration:
         return np.clip(raw, 0.0, 1.0)
     quiet, full = np.percentile(raw[inside], [5, 95])
     own = np.clip((raw - quiet) / max(full - quiet, 1e-6), 0.0, 1.0)
-    width = BAND * min(1.0, (full - quiet) / FLAT)
+    width = (BAND if band is None else float(band)) * min(1.0, (full - quiet) / FLAT)
     start = float(np.clip(tone - width / 2, 0.0, 1.0 - width))
     return start + width * own
 
@@ -514,9 +547,13 @@ def split_cost(count: int, bar: float, wanted: float, limits=(2.0, 8.0), lead: f
     return groups[::-1], float(best[count])
 
 
+SWING = 3.0  # across the whole band a song's parts can fill, the cutting gets this many times as fast (see make_music_slots)
+
+
 def make_music_slots(beats: dict, fps: float, shot_range=(6.0, 2.5), limits=(2.0, 8.0),
                      song_start: float = 0.0, max_duration: float | None = None,
-                     shift: float = 0.0, min_slot: float = 0.3) -> list[Slot]:
+                     shift: float = 0.0, min_slot: float = 0.3, band: float | None = None,
+                     swing: float = SWING) -> list[Slot]:
     """Slots that follow the song: every cut on a bar line, shots shorter where it is energetic.
 
     Each section of the song gets its own shot length. `shot_range` is the wanted length in
@@ -566,12 +603,24 @@ def make_music_slots(beats: dict, fps: float, shot_range=(6.0, 2.5), limits=(2.0
     while len(edges) > 2 and tail + (edges[-1] - edges[-2]) * bar < least:
         del edges[-2]
 
+    # How long a shot should be. The song as a whole sets the typical length: a calm song is cut slowly, an
+    # energetic one fast (`shot_range`). Within the film, the song's own rise and fall then moves the length
+    # around that: across the whole band its parts are spread over (`band`, see film_energy), the cutting gets
+    # `swing` times as fast. Whole sections never lie at the two ends of the band, so in practice the calmest
+    # section of a song gets shots about twice as long as its fullest: two bars to a shot where it is one.
+    # A song that hardly changes fills little of the band and keeps nearly one length. Tried on 17 songs with
+    # the road trip (2026-12-13): with no swing the calmest third of a film's shots were 1.09 times as long
+    # as the fullest third, with 3 they are 1.26 times; widening the band instead made songs alike.
+    middle = float(np.mean(bar_arousal))
+    typical = shot_range[0] + (shot_range[1] - shot_range[0]) * middle
+    reach = float(BAND if band is None else band) or BAND
+
     def planned(edges: list[int]) -> tuple[list[list[int]], float]:
         """The shots of every section for these section boundaries, and how far off they are in all."""
         shots, off = [], 0.0
         for first, stop in zip(edges, edges[1:]):
             level = float(np.mean(bar_arousal[first:stop]))
-            wanted = float(np.clip(shot_range[0] + (shot_range[1] - shot_range[0]) * level, *limits))
+            wanted = float(np.clip(typical * swing ** (-(level - middle) / reach), *limits))
             groups, cost = split_cost(stop - first, bar, wanted, limits, lead if first == 0 else 0.0,
                                       tail if stop == last else 0.0)
             shots.append(groups)

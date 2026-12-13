@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parent.parent
 SITE = ROOT / "site"
 FILMS = ROOT / "cache" / "films"
 PROXIES = ROOT / "cache" / "library" / "95c5ec10e019" / "proxies"
-RUNS = {"country_cuts": "20261213-113520", "sad_cuts": "20261213-114112"}
+RUNS = {"mountain_cuts": "20261213-140436", "country_cuts": "20261213-140332", "sad_cuts": "20261213-140340"}
 
 
 def strip(name: str, width: int = 1400, height: int = 96) -> None:
@@ -87,7 +87,7 @@ def energy(name: str, label: str) -> str:
         parts.append(f'<line class="grid" x1="{left}" x2="{w - right}" y1="{y(level):.1f}" y2="{y(level):.1f}"/>')
         if text:
             parts.append(f'<text class="tick" x="{left - 6}" y="{y(level) + 3.5:.1f}" text-anchor="end">{text}</text>')
-    for second in range(0, int(length) + 1, 10):
+    for second in range(0, int(length) + 1, 10 if length < 90 else 30):
         parts.append(f'<text class="tick" x="{x(second):.1f}" y="{h - 6}" text-anchor="middle">{second} s</text>')
     for cut in cuts:
         parts.append(f'<line class="cut" x1="{x(cut):.1f}" x2="{x(cut):.1f}" y1="{top}" y2="{h - bottom}"><title>cut at {cut:.1f} s</title></line>')
@@ -151,15 +151,49 @@ def songs():
     return mood, move, table, c("mood", "light"), c("level", "camera"), len(rows)
 
 
+def film(name: str) -> dict:
+    """What a film is made of, for the captions: its shots, their lengths, how much the camera moves."""
+    edit = json.loads((FILMS / RUNS[name] / "edit.json").read_text())
+    lengths = [s["frames"] / edit["fps"] for s in edit["segments"]]
+    energy_ = [s["arousal"] for s in edit["segments"]]
+    third = max(1, len(lengths) // 3)
+    order = np.argsort(energy_)
+    return {"shots": len(lengths), "short": min(lengths), "long": max(lengths),
+            "camera": float(np.mean([s["camera"] for s in edit["segments"]])),
+            "calm": float(np.mean([lengths[i] for i in order[:third]])), "full": float(np.mean([lengths[i] for i in order[-third:]])),
+            "seconds": edit["duration"]}
+
+
+def counts() -> dict:
+    """Within each of the 39 songs: do the energetic parts get more camera motion, shorter shots, shorter dissolves?"""
+    rows = [r for r in json.loads((SITE / "songs_39.json").read_text()) if not r.get("failed")]
+    cuts, mixes = [r for r in rows if r["style"] == "cuts"], [r for r in rows if r["style"] == "dissolve"]
+    up = lambda group, key: sum(1 for r in group if r.get(key) is not None and r[key] > 0)
+    down = lambda group, key: sum(1 for r in group if r.get(key) is not None and r[key] < 0)
+    whole = sum(1 for r in rows if r["planned"] - r["film"] <= 0.5 and r["days"] == 5 and r["ordered"])
+    return {"N_EDITS": len(rows), "N_WHOLE": whole, "N_CAM_CUTS": up(cuts, "r_energy_cam"), "N_CAM_DIS": up(mixes, "r_energy_cam"),
+            "N_LEN_CUTS": down(cuts, "r_energy_len"), "N_DIS_DIS": down(mixes, "r_energy_dissolve")}
+
+
 def main():
     for name in RUNS:
         strip(name)
     transition_frames()
     mood, move, table, r_mood, r_move, count = songs()
+    country, sad, mountain = film("country_cuts"), film("sad_cuts"), film("mountain_cuts")
+    words = {
+        "CAP_COUNTRY": f"{country['shots']} shots of {country['short']:.0f} to {country['long']:.0f} seconds, and a camera that moves "
+                       f"{country['camera'] / sad['camera']:.1f} times as much as in the film beside it.",
+        "CAP_SAD": f"{sad['shots']} shots of {sad['short']:.0f} to {sad['long']:.0f} seconds, and a calmer camera.",
+        "CAP_MOUNTAIN": f"{mountain['shots']} shots in {mountain['seconds'] / 60:.1f} minutes. In the quiet third of the piece a shot lasts "
+                        f"{mountain['calm']:.1f} seconds on average; in the loudest third, {mountain['full']:.1f}.",
+    }
+    words.update({key: str(value) for key, value in counts().items()})
     page = (SITE / "index.src.html").read_text()
-    for key, value in {"FIG_ENERGY_COUNTRY": energy("country_cuts", "Country Roads"), "FIG_ENERGY_SAD": energy("sad_cuts", "the sad song"),
+    for key, value in {"FIG_ENERGY_MOUNTAIN": energy("mountain_cuts", "In the Hall of the Mountain King"),
+                       "FIG_ENERGY_COUNTRY": energy("country_cuts", "Country Roads"), "FIG_ENERGY_SAD": energy("sad_cuts", "the sad song"),
                        "FIG_BARS": bars(), "FIG_MOOD": mood, "FIG_MOVE": move, "TABLE_SONGS": table,
-                       "R_MOOD": f"{r_mood:+.2f}", "R_MOVE": f"{r_move:+.2f}", "N_SONGS": str(count)}.items():
+                       "R_MOOD": f"{r_mood:+.2f}", "R_MOVE": f"{r_move:+.2f}", "N_SONGS": str(count), **words}.items():
         marker = "{{" + key + "}}"
         assert marker in page, f"{marker} is not in the page"
         page = page.replace(marker, value)

@@ -145,10 +145,11 @@ def _beats(cfg: dict, detected: dict | None = None):
     if str(per_cut).lower() == "auto":
         # The song's rise and fall, spread around the film's mood (see film_energy).
         beats["beat_arousal"] = film_energy(beats, valence, settings["song_start"], settings["max_duration"],
-                                            settings["shift"])
+                                            settings["shift"], settings.get("band"))
         slots = make_music_slots(beats, fps, tuple(settings["shot_range"]),
                                  tuple(settings["shot_limits"]), settings["song_start"],
-                                 settings["max_duration"], settings["shift"])
+                                 settings["max_duration"], settings["shift"], band=settings.get("band"),
+                                 swing=float(settings.get("swing", 3.0)))
         grid = "cuts on bar lines"
     else:
         slots = make_slots(beats, fps, int(per_cut), settings["beat_offset"],

@@ -14,10 +14,11 @@ ROOT = Path(__file__).resolve().parent.parent
 FILMS = ROOT / "cache" / "films"
 MEDIA = ROOT / "site" / "media"
 RUNS = {  # name on the page: the run it was made in
-    "country_cuts": "20261213-113520", "country_dissolve": "20261213-114015",
-    "sad_cuts": "20261213-114112", "sad_dissolve": "20261213-113903",
+    "mountain_cuts": "20261213-140436", "country_cuts": "20261213-140332", "sad_cuts": "20261213-140340",
+    "country_dissolve": "20261213-140348",
     "country_blend": "20261211-004307", "country_dissolve_1211": "20261211-003406",
 }
+SKIP_START = {"country_blend": 2, "country_dissolve_1211": 2}  # shots left off the start (people close to the camera)
 
 
 def run(*args):
@@ -26,11 +27,18 @@ def run(*args):
 
 def main():
     MEDIA.mkdir(parents=True, exist_ok=True)
+    for old in MEDIA.glob("*.mp4"):
+        old.unlink()
     for name, made in RUNS.items():
         film = FILMS / made / "film.mp4"
-        run("-i", film, "-c:v", "libx264", "-crf", "27", "-preset", "slow", "-pix_fmt", "yuv420p",
+        edit = json.loads((FILMS / made / "edit.json").read_text())
+        # The two 12/11 films open on people close to the camera: they are shown from their third shot on.
+        begin = sum(s["frames"] for s in edit["segments"][:SKIP_START.get(name, 0)]) / edit["fps"]
+        begin += 1.5 if begin else 0.0  # past the dissolve out of the shot left off
+        run("-ss", f"{begin:.2f}", "-i", film, "-c:v", "libx264", "-crf", "27", "-preset", "slow", "-pix_fmt", "yuv420p",
             "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart", MEDIA / f"{name}.mp4")
-        run("-ss", "8", "-i", film, "-frames:v", "1", "-q:v", "4", MEDIA / f"{name}.jpg")
+        still = begin + 0.62 * (sum(s["frames"] for s in edit["segments"]) / edit["fps"] - begin)  # a frame from later on
+        run("-ss", f"{still:.2f}", "-i", film, "-frames:v", "1", "-q:v", "4", MEDIA / f"{name}.jpg")
         print(name, f"{(MEDIA / f'{name}.mp4').stat().st_size / 1e6:.1f} MB")
     # One transition both ways: the two 12/11 films are the same shots, once dissolved and once blended.
     edit = json.loads((FILMS / RUNS["country_blend"] / "edit.json").read_text())

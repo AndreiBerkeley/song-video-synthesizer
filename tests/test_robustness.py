@@ -154,3 +154,32 @@ def test_a_section_boundary_moves_one_bar_when_that_mends_the_shots():
     beats["section_beats"] = [32]
     even = make_music_slots(beats, FPS, (4.0, 4.0), (3.0, 5.0), 0.0, 32.2)
     assert [s.section for s in even] == [0] * 4 + [1] * 4
+
+
+def test_a_fast_reading_is_counted_at_half_pace_on_the_beats_that_carry_the_bass():
+    from beatcut.beats import FAST, slower_count
+
+    frames = np.arange(10, 1000, 16)                  # a beat every 16 frames: about 161 a minute
+    mel = np.ones((64, 1010)) * 0.01
+    mel[:3, frames[1::2]] = 5.0                       # the bass falls on every other beat, starting with the second
+    kept, tempo = slower_count(frames, 161.0, mel)
+    assert tempo == pytest.approx(80.5) and list(kept) == list(frames[1::2])
+    mel[:] = 0.01
+    mel[:3, frames[0::2]] = 5.0                       # ... or with the first
+    assert list(slower_count(frames, 161.0, mel)[0]) == list(frames[0::2])
+    same, tempo = slower_count(frames, FAST - 1, mel)  # a moderate reading is left alone
+    assert tempo == FAST - 1 and len(same) == len(frames)
+
+
+def test_the_cutting_pace_swings_with_the_song_but_a_flat_song_keeps_one_length():
+    times = 0.5 * np.arange(129)                      # 32 bars of 2 s
+    calm_then_full = np.where(np.arange(len(times)) < 64, 0.3, 0.7)
+    beats = {"beat_times": times, "duration": 64.5, "bar_phase": 0, "beats_per_bar": 4, "section_beats": [64],
+             "beat_arousal": calm_then_full, "loudness": np.ones(100), "loudness_rate": 1.5}
+    slots = make_music_slots(beats, FPS, (6.0, 2.5), (2.0, 8.0), 0.0, 64.2)
+    first = [s.frames / FPS for s in slots if s.section == 0]
+    second = [s.frames / FPS for s in slots if s.section == 1]
+    assert np.mean(first) >= 1.9 * np.mean(second)    # the calm half gets shots twice as long as the full half
+    beats["beat_arousal"] = np.full(len(times), 0.5)
+    flat = [s.frames / FPS for s in make_music_slots(beats, FPS, (6.0, 2.5), (2.0, 8.0), 0.0, 64.2)]
+    assert max(flat) == min(flat)

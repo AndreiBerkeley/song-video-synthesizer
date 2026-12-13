@@ -41,7 +41,9 @@ def test_cuts_fall_on_bar_lines_and_energetic_music_gets_shorter_shots():
     bar_lines = {round(t, 3) for t in song["beat_times"][2::4]}
     starts = [round(s.start, 3) for s in slots]
     assert starts[0] == 0.0 and all(t in bar_lines for t in starts[1:])
-    assert round(song["beat_times"][58], 3) in starts  # a new section starts with a cut
+    # A new section starts with a cut: at the boundary found, or one bar from it (it is only known to within
+    # a few seconds, and may move a bar where that gives the shots around it an allowed length).
+    assert {round(song["beat_times"][b], 3) for b in (54, 58, 62)} & set(starts)
     calm = [s.frames / FPS for s in slots if s.arousal < 0.5]
     lively = [s.frames / FPS for s in slots if s.arousal > 0.5]
     # The last shot of a section may be shorter: it takes the bars that are left over.

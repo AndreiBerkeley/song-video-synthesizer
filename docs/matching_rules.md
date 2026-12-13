@@ -387,6 +387,35 @@ the energy (it dropped out of the fit), every cut still falls on a beat (10 to 1
 four detected beats is then half a real bar, so some cuts fall on the third beat of a bar instead of the
 first. Settling it needs songs with annotated tempo and bar lines.
 
+**Later on 12/13: three changes after the team read the first write-up, and what they did.**
+
+1. *Tempo read at double speed is now corrected* (`beats.slower_count`). Above 140 beats a minute every other
+   beat is dropped, keeping the half on which the low end (below 150 Hz) is stronger. Country Roads: read as
+   161, now 81; the bass is 1.4 times as strong on the beats kept. The reasoning: counting too fast puts
+   "bar lines" in the middle of real bars, counting too slowly only skips every second real bar line. The
+   threshold is our choice; about one song in five of the DEAM sample is affected (19 of 91).
+2. *The cutting pace swings more within a song* (`beats.SWING` = 3, in `make_music_slots`). The song as a whole
+   sets the typical shot length; its own rise and fall moves the length around that, up to three times as
+   fast across the whole band. On 17 songs the calmest third of a film's shots were 1.09 times as long as
+   the fullest third before and 1.26 times after. Widening the band itself (0.5 to 0.75 or 1.0) was tried
+   and not kept: within-song contrast in camera motion rose (1.57 to 1.71 to 2.59 times) but songs became
+   alike (mood against camera motion between songs fell from 0.83 to 0.67 to 0.42). In the film on Grieg's
+   "In the Hall of the Mountain King" (whole piece, 154 s, 35 shots) the quiet third has shots of 5.9 s on
+   average and the loudest third of 2.8 s.
+3. *Footage that is not ours.* Public walking-tour videos of nine cities (the first version's data), as 45
+   clips of 15 s and as four takes of 90 s: four films, all full length. Lively against sad song: camera
+   motion 0.13 and 0.11 against 0.05; energy against shot length −0.66 to −0.89 in all four, the two
+   dissolve films included. With clips this long nothing squeezes the shot length, so dissolves follow the
+   music in shot length too: the limit above is a matter of short clips, not of the method.
+
+The 39 songs again on this code (78 edits, none failed, all full length with all five days): mood against
+lightness +0.86 and energy against camera motion +0.88 between songs (cuts); within a song, more camera
+motion in the energetic parts in 36 (cuts) and 34 (dissolves) of 39, shorter shots in 29 (cuts), shorter
+dissolves in 35 (dissolves).
+
+The films on the project page leave out 13 clips by hand: the seven filmed from the car (the app's own
+offer), five with people close to the camera, and one with a finger across the lens.
+
 Still true after all this: the rules show clearly between songs and weakly within one; nobody but us has
 watched the films; the numbers in "Choices that are still ours" are still ours.
 

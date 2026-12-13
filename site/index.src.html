@@ -17,19 +17,19 @@
 
 <main>
 <figure class="hero">
-  <video controls preload="metadata" poster="media/country_dissolve.jpg" src="media/country_dissolve.mp4"></video>
-  <figcaption>One minute made by the app from 182 clips of a five-day road trip. Nobody chose a shot or a cut.</figcaption>
+  <video controls preload="metadata" poster="media/mountain_cuts.jpg" src="media/mountain_cuts.mp4"></video>
+  <figcaption>Made by the app from the clips of a five-day road trip, set to Grieg's <i>In the Hall of the Mountain King</i>. Nobody chose a shot or a cut. Watch the pace: {{CAP_MOUNTAIN}}</figcaption>
 </figure>
 
 <section>
 <h2>What it does</h2>
 <p>You come home from a trip with a couple of hundred short videos. Almost nobody turns them into a film, because that means watching all of them, choosing the good seconds, putting them in order and cutting them to music. beatcut does that part. You point it at the folder, pick a song and a length, and a minute later you have a film that keeps the order of your trip and changes shot when the music does.</p>
-<p>The song is not just a soundtrack laid under the pictures. It decides which footage is used. Here are the same 182 videos set to two songs:</p>
+<p>The song is not just a soundtrack laid under the pictures. It decides which footage is used and how fast it is cut. Here are the same videos set to two other songs:</p>
 <div class="pair">
   <figure><video controls preload="metadata" poster="media/country_cuts.jpg" src="media/country_cuts.mp4"></video>
-    <figcaption><b>A lively, happy song.</b> 17 shots of 3 to 4 seconds, light footage, a camera that moves.</figcaption></figure>
+    <figcaption><b>A lively, happy song.</b> {{CAP_COUNTRY}}</figcaption></figure>
   <figure><video controls preload="metadata" poster="media/sad_cuts.jpg" src="media/sad_cuts.mp4"></video>
-    <figcaption><b>A calm, sad song.</b> 11 shots of 4 to 6 seconds, slightly darker footage, half the camera motion.</figcaption></figure>
+    <figcaption><b>A calm, sad song.</b> {{CAP_SAD}}</figcaption></figure>
 </div>
 </section>
 
@@ -38,16 +38,16 @@
 <div class="styles">
   <div><h3>Cut</h3><p>The picture changes on a bar line of the song. Ten seconds to make a one-minute film.</p></div>
   <div><h3>Slow dissolve</h3><p>The two shots are slid until their skylines meet, then one melts into the other around the bar line.</p></div>
-  <div><h3>AI blend</h3><p>The same dissolve, but every in-between frame is repainted by an image model so that it shows one picture, not two.</p></div>
+  <div><h3>AI blend</h3><p>The same dissolve, but every in-between frame is repainted by an image model, so it shows one picture instead of two laid over each other.</p></div>
 </div>
 <figure>
   <video class="wide" autoplay muted loop playsinline preload="metadata" src="media/transition_2.mp4"></video>
   <img class="wide" src="media/transition_frames.jpg" alt="Five moments of one change of shot: slow dissolve above, AI blend below" loading="lazy">
-  <figcaption>The same change of shot twice. <b>Left and upper row: slow dissolve.</b> In the middle you see a canyon and a mountain valley at once. <b>Right and lower row: AI blend.</b> Every frame is a single landscape. The price is that the landscape in the middle (a meadow under snowy cliffs) is one we never stood in: the model made it up.</figcaption>
+  <figcaption>The same change of shot twice. <b>Left and upper row: slow dissolve.</b> In the middle you see a canyon and a mountain valley at once. <b>Right and lower row: AI blend.</b> Every frame is a single landscape. The frames in between are generated, so for a second you see a place that is in neither clip (here, a meadow under snowy cliffs). It runs on a laptop, at about a minute per transition.</figcaption>
 </figure>
 <div class="pair">
   <figure><video controls preload="metadata" poster="media/country_dissolve_1211.jpg" src="media/country_dissolve_1211.mp4"></video>
-    <figcaption>A whole film with slow dissolves.</figcaption></figure>
+    <figcaption>Slow dissolves.</figcaption></figure>
   <figure><video controls preload="metadata" poster="media/country_blend.jpg" src="media/country_blend.mp4"></video>
     <figcaption>The same shots with AI blends.</figcaption></figure>
 </div>
@@ -70,26 +70,29 @@
 </ol>
 
 <figure class="chart">
-  <h4>Country Roads: the song's energy over the film, and where the film cuts</h4>
+  <h4>In the Hall of the Mountain King: the music's energy, and where the film cuts</h4>
+  {{FIG_ENERGY_MOUNTAIN}}
+  <img src="media/strip_mountain_cuts.jpg" alt="One picture for each shot, as wide as the shot is long" loading="lazy">
+  <h4>The lively song</h4>
   {{FIG_ENERGY_COUNTRY}}
-  <img src="media/strip_country_cuts.jpg" alt="One picture for each of the 17 shots, as wide as the shot is long" loading="lazy">
+  <img src="media/strip_country_cuts.jpg" alt="One picture for each shot" loading="lazy">
   <h4>The sad song</h4>
   {{FIG_ENERGY_SAD}}
-  <img src="media/strip_sad_cuts.jpg" alt="One picture for each of the 11 shots" loading="lazy">
-  <figcaption>The line is how energetic each beat sounds; each vertical mark is a cut; below, one picture per shot. Both scales run from calm to full, so the sad song sits low and the lively one high. Within each song the cuts come closer together where the line is higher.</figcaption>
+  <img src="media/strip_sad_cuts.jpg" alt="One picture for each shot" loading="lazy">
+  <figcaption>The line is how energetic each beat sounds, each vertical mark is a cut, and below is one picture per shot, as wide as the shot is long. The Grieg piece starts as a whisper and ends in a frenzy, and the cuts crowd together as it builds. Each song is placed on the scale by its mood, low for a sad one and high for a happy one, and moves within its own range from there.</figcaption>
 </figure>
 
 <table class="rules">
   <thead><tr><th>In the song</th><th>decides, in the film</th><th>Where the link comes from</th></tr></thead>
   <tbody>
   <tr><td>Bar lines</td><td>where every cut falls</td><td>Picture and music with aligned accents are rated as the best fit (Lipscomb 2005); cuts on accented beats are liked more (Lin et al. 2022)</td></tr>
-  <tr><td>Energy of a section</td><td>how long its shots are</td><td>Faster cutting raises viewers' arousal (Lang et al. 1999). The lengths themselves are our choice</td></tr>
+  <tr><td>Energy of a section</td><td>how long its shots are: the fullest part of a song is cut two to three times as fast as its calmest</td><td>Faster cutting raises viewers' arousal (Lang et al. 1999). The lengths themselves are our choice</td></tr>
   <tr><td>Energy of a passage</td><td>how much the camera moves, how vivid the colours are</td><td>Moving pictures raise arousal (Detenber et al. 1998); saturation follows arousal (Valdez &amp; Mehrabian 1994)</td></tr>
   <tr><td>Mood of the song</td><td>how light, and how yellow or blue, the footage is</td><td>People pair happier music with lighter, yellower colours, through the emotion both carry (Palmer et al. 2013)</td></tr>
   <tr><td>Energy at a cut</td><td>how long the dissolve is, and how closely the two shots must match</td><td>Ours: reasoned, then measured</td></tr>
   </tbody>
 </table>
-<p>"Light" and "moving" always mean light or moving <em>for this trip</em>: footage is compared by rank within the folder, so the studies only have to be right about the direction, not about any number.</p>
+<p>"Light" and "moving" always mean light or moving <em>for this trip</em>: footage is compared by rank within the folder, so the studies only have to be right about the direction, not about any number. How much each rule counts against the others is fixed, the same for every song and every folder; we set those numbers by watching films, not from a study.</p>
 </section>
 
 <section id="learned">
@@ -104,6 +107,8 @@
 </figure>
 <h3>Major and minor do not tell happy from sad, at least not the way we detect them</h3>
 <p>Music theory says major is happy and minor is sad. Our key detection followed listeners' mood ratings with a correlation of 0.07. Brightness, again, did better (0.42), so the app reads mood from that and lets you overrule it with a slider. It is a loose guide and we say so in the app.</p>
+<h3>A beat tracker can count twice as fast as you do</h3>
+<p>The lively song above is counted by most people at about 82 beats a minute. The beat tracker read 161. For the song's energy that makes no difference, but for cutting it does: four of the tracker's beats are then half a bar, and a cut can land in the middle of one. The sound has the answer in it. The bass falls on the beats people count, and in this song it is 1.4 times as strong on every other beat the tracker found. So when a reading is fast, the app keeps only the beats that carry the bass.</p>
 <h3>Other things that did not survive</h3>
 <ul>
   <li><b>A new picture for every new part of the song.</b> Forcing a contrast at each verse and chorus made a third of all cuts join shots that had nothing to do with each other.</li>
@@ -121,26 +126,25 @@
   <details><summary>The numbers</summary><table><tr><th>Song (DEAM id)</th><th>Mood</th><th>Lightness</th><th>Energy</th><th>Camera motion</th><th>Shots</th></tr>{{TABLE_SONGS}}</table></details>
 </figure>
 <table class="rules">
-  <thead><tr><th>Within one song, in how many of the 39…</th><th>Cuts</th><th>Slow dissolves</th></tr></thead>
+  <thead><tr><th>Within one song, in how many of the {{N_SONGS}}…</th><th>Cuts</th><th>Slow dissolves</th></tr></thead>
   <tbody>
-  <tr><td>do the energetic parts get more camera motion?</td><td>36</td><td>33</td></tr>
-  <tr><td>do the energetic parts get shorter shots?</td><td>28</td><td>16</td></tr>
-  <tr><td>do the energetic parts get shorter dissolves?</td><td></td><td>33</td></tr>
+  <tr><td>do the energetic parts get more camera motion?</td><td>{{N_CAM_CUTS}}</td><td>{{N_CAM_DIS}}</td></tr>
+  <tr><td>does the pace follow the music? (shorter shots with cuts, shorter dissolves with dissolves)</td><td>{{N_LEN_CUTS}}</td><td>{{N_DIS_DIS}}</td></tr>
   </tbody>
 </table>
-<p>All 78 edits (39 songs, cuts and dissolves) came out at full length, with shots from all five days, in the order of the trip. In the finished films of our two own songs the cuts lie a median 10 to 12 thousandths of a second from a beat of the film's own sound track.</p>
-<p class="honest"><b>What this does and does not show.</b> These are the app's measurements of its own choices. They show that it follows its rules on songs it was not built around. They do not show that a viewer <em>feels</em> the match. Nobody outside the team has been asked, and that is the test this project still owes.</p>
+<p>Of the {{N_EDITS}} edits (each song with cuts and with dissolves), {{N_WHOLE}} came out at full length, with shots from all five days, in the order of the trip. In the finished films the cuts lie a median 10 to 12 thousandths of a second from a beat of the film's own sound track.</p>
+<p>With dissolves the pace of the music shows in how long each dissolve lasts, not in how long each shot is: hand-held clips are short, and a shot that gives part of itself to a dissolve on each side has little length left to vary.</p>
+<h3>Other videos</h3>
+<p>We also ran it on footage that is not ours: public walking-tour videos of nine cities, once cut into 45 clips of fifteen seconds and once as four unbroken takes of a minute and a half each. All four films we made came out at full length. The lively song again got the moving footage (two to three times the camera motion of the sad one) and the faster cuts. From the long takes each video supplies several shots, never the same footage twice. And with clips this long, slow dissolves follow the music in shot length as well: in both dissolve films the energetic parts got the shorter shots.</p>
+<p class="honest"><b>What this does and does not show.</b> These are the app's measurements of its own choices. They show that it follows its rules on songs and videos it was not built around. Whether a viewer <em>feels</em> the match is a different question, and the next thing to test.</p>
 </section>
 
 <section>
-<h2>What does not work</h2>
+<h2>What comes next</h2>
 <ul>
-  <li><b>With slow dissolves, shot length barely follows the music</b> (16 of 39 songs, which is chance). Hand-held clips are short. Once a dissolve takes its share, a shot can only be 2.7 to 5.4 seconds long, and whole bars of music leave one or two lengths to choose from. The length of the dissolve carries the energy instead.</li>
-  <li><b>Within a single song the effects are small.</b> A one-minute film has 10 to 17 shots. Between songs the differences are plain; inside one, you have to look for them.</li>
-  <li><b>The AI blend invents scenery</b> in the middle of a transition, is softer than the footage, and needs a laptop with 7 GB of memory free. On ours, with other programs open, one film took 22 minutes.</li>
-  <li><b>The tempo may be counted at double speed.</b> Country Roads is read as 161 beats a minute; most people would tap 82. The sound alone does not settle it. Cuts still land on beats, but some land on the third beat of a bar.</li>
-  <li><b>One trip.</b> Every result here is from one camera, one season and one kind of country. We tested halves, single days, and re-encoded copies of it, and they work, but that is not a second trip.</li>
-  <li><b>The weights between the rules are ours.</b> How much "fits the music" counts against "fits the shot before" was set by looking at films.</li>
+  <li><b>Ask viewers.</b> Show the same trip cut by the app, cut at random, and cut off the beat, and see which people prefer and whether they notice why.</li>
+  <li><b>A faster AI blend.</b> It needs about 7 GB of free memory and a minute per transition today. A smaller model would make it as quick as the other two styles.</li>
+  <li><b>More trips.</b> Everything here was tuned on one road trip. The city walks show it carries over; other people's holidays will show how far.</li>
 </ul>
 </section>
 
