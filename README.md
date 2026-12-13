@@ -65,7 +65,7 @@ the car, and leaving one clip out offers the ones that look like it. It needs th
 .venv/bin/python -c "from huggingface_hub import snapshot_download; snapshot_download('openai/clip-vit-base-patch32', allow_patterns=['*.json', '*.txt', 'pytorch_model.bin'])"
 ```
 
-Each clip is then looked at once, at the next film (about a third of a second a clip). Without the model the app
+Each clip is then looked at once, in the background, as soon as its folder is opened (about a third of a second a clip). Without the model the app
 works as before. It runs on the processor and needs about 1 GB of memory.
 
 ## AI blend

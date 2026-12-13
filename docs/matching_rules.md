@@ -297,14 +297,16 @@ dissolves.
 | A cut more than half a frame from a bar line | 5 songs | 0 |
 | Shots not back to back, or film longer than asked | 0 | 0 |
 | Cuts: a shot more than 10% outside the length limits | 9 songs | 1 |
-| Dissolves: a shot more than 10% outside the limits (worst: a third of the lower limit, 1.4 times the upper) | 53 songs | 32 (worst: 0.72 of the lower limit, 1.26 of the upper) |
+| Dissolves: a shot more than 10% outside the limits (worst: a third of the lower limit, 1.4 times the upper) | 53 songs | 22 (worst: 0.72 of the lower limit, 1.26 of the upper) |
 | Cuts: energetic parts get the shorter shots (whole songs) | 16 of 29 | 23 of 29 |
 | Dissolves: the same | 17 of 29 | 16 of 29 |
 
 The six songs all had their first beat on the very first frame of the sound; one beat's energy was then lost,
 the lists no longer matched, and the planning fell back to a cut on every bar without saying so. With
-dissolves, shots still fall outside the limits where a section of the song has an odd number of bars: the
-limits (2.7 to 5.4 s on this footage) leave room for only one or two bar counts. For the same reason shot
+dissolves, shots still fall outside the limits where the bars cannot be divided evenly: the limits (2.7 to
+5.4 s on this footage) leave room for only one or two bar counts. A section boundary may therefore move by
+one bar when that mends a shot (where a section starts is only known to within a few seconds, S7), which
+brought the count from 32 songs to 22; the rest have an odd number of bars in the film as a whole. For the same reason shot
 length follows the song's energy only about as often as chance with dissolves; there the energy shows in the
 length of the dissolves instead (−0.75 and −0.87 in the two trip films below).
 
