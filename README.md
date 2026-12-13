@@ -47,6 +47,7 @@ and reports what the first films measure.
 | `server/film.py` | Makes a film: small copies of large clips, then the engine's `analyze`, `edit` and `render`. |
 | `beatcut/` | The engine: song analysis, clip analysis, what clips show (`content.py`), choice of shots, rendering (`render.py` for cuts, `transitions.py` for dissolves, `blend.py` for AI blends). |
 | `tools/fit_energy.py`, `tools/fit_mood.py` | Fit the energy and mood formulas to listeners' ratings. Need the DEAM dataset in `data/deam` (below). |
+| `tools/get_models.py`, `tools/make_page_films.py` | Fetch the optional models; remake the page's films from `site/films.json` and compare them with ours (below). |
 | `tools/checks/` | The scripts behind the results we report: many other songs, other folders, the videos split in half, the finished films measured (see below). |
 | `tests/` | The tests (87): `.venv/bin/python -m pytest tests`. |
 | `docs/matching_rules.md` | Every rule for matching music and footage, with its source, and every measurement. |
@@ -98,6 +99,35 @@ unpack them into `data/deam/audio` and `data/deam/annotations`. Then:
 ```
 
 DEAM's ratings are licensed CC BY-NC; the dataset is not part of this repository, only the numbers fitted on it.
+
+## Getting the same films as ours
+
+Anyone with the same videos and the same two songs gets the same films. Checked on 2026-12-13 from a fresh
+clone with an empty cache: the three films came out shot for shot the same, and the picture identical frame
+for frame, in under four minutes (most of it the app studying the 182 clips once).
+
+```bash
+git clone -b app https://github.com/altenb-d/beatcut.git && cd beatcut
+python3.12 -m venv .venv && .venv/bin/pip install -r requirements-exact.txt   # the exact versions we used
+.venv/bin/python tools/get_models.py                                          # the recognition model, 600 MB, once
+.venv/bin/python run.py                                                       # leave it running; open http://127.0.0.1:7860
+```
+
+In the page, choose the folder with the trip's videos and upload the two songs (the same files we used; the
+videos and songs are not in this repository, the team shares them directly). Then, in a second terminal:
+
+```bash
+.venv/bin/python tools/make_page_films.py ~/Videos/the-trip
+```
+
+It makes the three films of the project page with the recipe in `site/films.json` (the 13 videos left out, the
+song and the style of each film) and says for each whether it is the same film as ours, or how many shots
+are. It also says if the folder does not hold the same files: a copy of a video made with other settings is
+a different video to the app, and so are the camera's originals compared with the 720p copies we used.
+
+What has to match: the videos (same files), the songs (same files), the package versions, and the recognition
+model being there. We have checked this on one computer. On another kind of processor a close call between
+two clips could in principle go the other way; the script reports it if so.
 
 ## The checks behind the results
 
