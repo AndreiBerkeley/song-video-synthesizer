@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>beatcut: your trip, cut to your song</title>
+<meta name="description" content="Give it your trip videos and a song. It gives back a film cut to that song. CS180 final project, Fall 2026.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <p class="course">CS180 · Intro to Computer Vision and Computational Photography · Fall 2026 · Final project</p>
+  <h1>beatcut</h1>
+  <p class="lede">Give it the videos from your trip and a song.<br>It gives back a film, cut to that song.</p>
+  <p class="team">[TEAM: four names] · <a href="[TEAM: repository link]">code</a></p>
+</header>
+
+<main>
+<figure class="hero">
+  <video controls preload="metadata" poster="media/country_dissolve.jpg" src="media/country_dissolve.mp4"></video>
+  <figcaption>One minute made by the app from 182 clips of a five-day road trip. Nobody chose a shot or a cut.</figcaption>
+</figure>
+
+<section>
+<h2>What it does</h2>
+<p>You come home from a trip with a couple of hundred short videos. Almost nobody turns them into a film, because that means watching all of them, choosing the good seconds, putting them in order and cutting them to music. beatcut does that part. You point it at the folder, pick a song and a length, and a minute later you have a film that keeps the order of your trip and changes shot when the music does.</p>
+<p>The song is not just a soundtrack laid under the pictures. It decides which footage is used. Here are the same 182 videos set to two songs:</p>
+<div class="pair">
+  <figure><video controls preload="metadata" poster="media/country_cuts.jpg" src="media/country_cuts.mp4"></video>
+    <figcaption><b>A lively, happy song.</b> 17 shots of 3 to 4 seconds, light footage, a camera that moves.</figcaption></figure>
+  <figure><video controls preload="metadata" poster="media/sad_cuts.jpg" src="media/sad_cuts.mp4"></video>
+    <figcaption><b>A calm, sad song.</b> 11 shots of 4 to 6 seconds, slightly darker footage, half the camera motion.</figcaption></figure>
+</div>
+</section>
+
+<section>
+<h2>Three ways to get from one shot to the next</h2>
+<div class="styles">
+  <div><h3>Cut</h3><p>The picture changes on a bar line of the song. Ten seconds to make a one-minute film.</p></div>
+  <div><h3>Slow dissolve</h3><p>The two shots are slid until their skylines meet, then one melts into the other around the bar line.</p></div>
+  <div><h3>AI blend</h3><p>The same dissolve, but every in-between frame is repainted by an image model so that it shows one picture, not two.</p></div>
+</div>
+<figure>
+  <video class="wide" autoplay muted loop playsinline preload="metadata" src="media/transition_2.mp4"></video>
+  <img class="wide" src="media/transition_frames.jpg" alt="Five moments of one change of shot: slow dissolve above, AI blend below" loading="lazy">
+  <figcaption>The same change of shot twice. <b>Left and upper row: slow dissolve.</b> In the middle you see a canyon and a mountain valley at once. <b>Right and lower row: AI blend.</b> Every frame is a single landscape. The price is that the landscape in the middle (a meadow under snowy cliffs) is one we never stood in: the model made it up.</figcaption>
+</figure>
+<div class="pair">
+  <figure><video controls preload="metadata" poster="media/country_dissolve_1211.jpg" src="media/country_dissolve_1211.mp4"></video>
+    <figcaption>A whole film with slow dissolves.</figcaption></figure>
+  <figure><video controls preload="metadata" poster="media/country_blend.jpg" src="media/country_blend.mp4"></video>
+    <figcaption>The same shots with AI blends.</figcaption></figure>
+</div>
+</section>
+
+<section>
+<h2>Why this is more than cutting on the beat</h2>
+<p>Cutting video to the beat of a song is not new. Phone apps do it, and research systems have done it for twenty years: Foote, Cooper and Girgensohn cut home video to a song in 2002, and <i>audeosynth</i> (Liao et al., 2015) matched how much the picture moves to how the music moves. In systems like these, which footage belongs to which music is a design decision of the authors.</p>
+<p>We set ourselves one rule: every link between sound and picture has to come from somewhere. Either a study shows it, or we measured it ourselves, or we say plainly that it is our choice. Links with nothing behind them were thrown out. That rule changed the project more than any piece of code, because several things we were sure of turned out to be wrong (see <a href="#learned">what we learned</a>).</p>
+<p>Two further choices make the problem simpler than in earlier work. A trip has an order, and we keep it: the film runs from the first day to the last, and every day gets its share. With the order fixed, choosing the best clip for every shot is no longer a search that might miss the best answer. It can be solved exactly.</p>
+</section>
+
+<section>
+<h2>How it works</h2>
+<ol class="steps">
+  <li><b>It listens.</b> Beats, the bar lines between them, where verse turns into chorus, how energetic every beat sounds, and whether the song as a whole sounds sad or happy.</li>
+  <li><b>It watches every clip</b>, ten times a second: how the camera moves, how light and how colourful the picture is, where the skyline sits, whether the camera is being raised or put away, and what the picture shows.</li>
+  <li><b>It plans the shots from the song alone.</b> Every cut falls on a bar line. Calm parts get long shots, energetic parts short ones.</li>
+  <li><b>It fills every shot</b> with the stretch of a clip that fits the music there, and chooses all of them together so that neighbouring shots also fit each other.</li>
+</ol>
+
+<figure class="chart">
+  <h4>Country Roads: the song's energy over the film, and where the film cuts</h4>
+  {{FIG_ENERGY_COUNTRY}}
+  <img src="media/strip_country_cuts.jpg" alt="One picture for each of the 17 shots, as wide as the shot is long" loading="lazy">
+  <h4>The sad song</h4>
+  {{FIG_ENERGY_SAD}}
+  <img src="media/strip_sad_cuts.jpg" alt="One picture for each of the 11 shots" loading="lazy">
+  <figcaption>The line is how energetic each beat sounds; each vertical mark is a cut; below, one picture per shot. Both scales run from calm to full, so the sad song sits low and the lively one high. Within each song the cuts come closer together where the line is higher.</figcaption>
+</figure>
+
+<table class="rules">
+  <thead><tr><th>In the song</th><th>decides, in the film</th><th>Where the link comes from</th></tr></thead>
+  <tbody>
+  <tr><td>Bar lines</td><td>where every cut falls</td><td>Picture and music with aligned accents are rated as the best fit (Lipscomb 2005); cuts on accented beats are liked more (Lin et al. 2022)</td></tr>
+  <tr><td>Energy of a section</td><td>how long its shots are</td><td>Faster cutting raises viewers' arousal (Lang et al. 1999). The lengths themselves are our choice</td></tr>
+  <tr><td>Energy of a passage</td><td>how much the camera moves, how vivid the colours are</td><td>Moving pictures raise arousal (Detenber et al. 1998); saturation follows arousal (Valdez &amp; Mehrabian 1994)</td></tr>
+  <tr><td>Mood of the song</td><td>how light, and how yellow or blue, the footage is</td><td>People pair happier music with lighter, yellower colours, through the emotion both carry (Palmer et al. 2013)</td></tr>
+  <tr><td>Energy at a cut</td><td>how long the dissolve is, and how closely the two shots must match</td><td>Ours: reasoned, then measured</td></tr>
+  </tbody>
+</table>
+<p>"Light" and "moving" always mean light or moving <em>for this trip</em>: footage is compared by rank within the folder, so the studies only have to be right about the direction, not about any number.</p>
+</section>
+
+<section id="learned">
+<h2>What we learned by checking</h2>
+<h3>Tempo does not make a song energetic</h3>
+<p>Our first formula for a song's energy was the obvious one: fast and loud means energetic. Instead of trusting it, we tested it on 1,802 pieces of music that listeners had rated for exactly this (the DEAM dataset). Tempo, as a beat tracker measures it, tells you almost nothing. How <em>bright</em> the sound is tells you a lot. The app now uses a formula fitted to those ratings, with tempo left out.</p>
+<figure class="chart">
+  <h4>How well each reading of a song follows listeners' ratings of its energy</h4>
+  <p class="sub">Correlation across 1,802 pieces, always on pieces the formula was not fitted on. 0 = no relation, 1 = perfect.</p>
+  {{FIG_BARS}}
+  <details><summary>The numbers</summary><table><tr><th>Reading</th><th>r</th></tr><tr><td>Tempo</td><td>0.07</td></tr><tr><td>Our first formula: half tempo, half loudness</td><td>0.09</td></tr><tr><td>Loudness</td><td>0.34</td></tr><tr><td>Brightness of the sound (in the app)</td><td>0.65</td></tr></table></details>
+</figure>
+<h3>Major and minor do not tell happy from sad, at least not the way we detect them</h3>
+<p>Music theory says major is happy and minor is sad. Our key detection followed listeners' mood ratings with a correlation of 0.07. Brightness, again, did better (0.42), so the app reads mood from that and lets you overrule it with a slider. It is a loose guide and we say so in the app.</p>
+<h3>Other things that did not survive</h3>
+<ul>
+  <li><b>A new picture for every new part of the song.</b> Forcing a contrast at each verse and chorus made a third of all cuts join shots that had nothing to do with each other.</li>
+  <li><b>Spotting clips filmed through the windscreen by their motion.</b> Two hand-made detectors failed on the six clips we knew about. A recognition model (CLIP) found all six, and a seventh we had missed. But it is only right when it is sure, so the app <em>offers</em> to leave such clips out and never does it by itself.</li>
+  <li><b>Our two test songs.</b> When we finally ran 126 other songs, six of them silently ignored their own energy: their first beat fell on the very first instant of the recording, and one value went missing. Two songs would never have shown that.</li>
+</ul>
+</section>
+
+<section>
+<h2>Does it do what it says?</h2>
+<p>We edited the same trip to {{N_SONGS}} songs the app had never seen and measured what it chose. Each dot is one song.</p>
+<figure class="chart two">
+  <div><h4>Sadder songs get darker footage</h4>{{FIG_MOOD}}<p class="sub">r = {{R_MOOD}}</p></div>
+  <div><h4>Energetic songs get a moving camera</h4>{{FIG_MOVE}}<p class="sub">r = {{R_MOVE}}</p></div>
+  <details><summary>The numbers</summary><table><tr><th>Song (DEAM id)</th><th>Mood</th><th>Lightness</th><th>Energy</th><th>Camera motion</th><th>Shots</th></tr>{{TABLE_SONGS}}</table></details>
+</figure>
+<table class="rules">
+  <thead><tr><th>Within one song, in how many of the 39…</th><th>Cuts</th><th>Slow dissolves</th></tr></thead>
+  <tbody>
+  <tr><td>do the energetic parts get more camera motion?</td><td>36</td><td>33</td></tr>
+  <tr><td>do the energetic parts get shorter shots?</td><td>28</td><td>16</td></tr>
+  <tr><td>do the energetic parts get shorter dissolves?</td><td></td><td>33</td></tr>
+  </tbody>
+</table>
+<p>All 78 edits (39 songs, cuts and dissolves) came out at full length, with shots from all five days, in the order of the trip. In the finished films of our two own songs the cuts lie a median 10 to 12 thousandths of a second from a beat of the film's own sound track.</p>
+<p class="honest"><b>What this does and does not show.</b> These are the app's measurements of its own choices. They show that it follows its rules on songs it was not built around. They do not show that a viewer <em>feels</em> the match. Nobody outside the team has been asked, and that is the test this project still owes.</p>
+</section>
+
+<section>
+<h2>What does not work</h2>
+<ul>
+  <li><b>With slow dissolves, shot length barely follows the music</b> (16 of 39 songs, which is chance). Hand-held clips are short. Once a dissolve takes its share, a shot can only be 2.7 to 5.4 seconds long, and whole bars of music leave one or two lengths to choose from. The length of the dissolve carries the energy instead.</li>
+  <li><b>Within a single song the effects are small.</b> A one-minute film has 10 to 17 shots. Between songs the differences are plain; inside one, you have to look for them.</li>
+  <li><b>The AI blend invents scenery</b> in the middle of a transition, is softer than the footage, and needs a laptop with 7 GB of memory free. On ours, with other programs open, one film took 22 minutes.</li>
+  <li><b>The tempo may be counted at double speed.</b> Country Roads is read as 161 beats a minute; most people would tap 82. The sound alone does not settle it. Cuts still land on beats, but some land on the third beat of a bar.</li>
+  <li><b>One trip.</b> Every result here is from one camera, one season and one kind of country. We tested halves, single days, and re-encoded copies of it, and they work, but that is not a second trip.</li>
+  <li><b>The weights between the rules are ours.</b> How much "fits the music" counts against "fits the shot before" was set by looking at films.</li>
+</ul>
+</section>
+
+<section>
+<h2>How we got here</h2>
+<p>The project started somewhere else. The course suggested "video and audio synchronisation, think Fantasia", and our first version was a walk through European cities, using public walking-tour videos, in which the music decided which street you were on. The hard part was changing city without it feeling like a change of scene. Cuts, crossfades and moving seams all failed that test, which is what led to repainting the in-between frames with a diffusion model.</p>
+<p>In early December we moved to our own footage: a road trip one of us had just filmed. A film of your own trip is something people actually want, and the trip's order gave the problem a shape. We rebuilt the system as one app with three styles, replaced the hand-set rules with ones we could defend, and kept the diffusion transition as the third style, small enough to run on a laptop.</p>
+<p>[TEAM: who built which part.]</p>
+</section>
+
+<section class="sources">
+<h2>What we built on</h2>
+<p>The full list, with the evidence for every rule and the rules we dropped, is in <a href="[TEAM: link to docs/matching_rules.md]">the rules document</a>.</p>
+<ul>
+  <li><b>Earlier systems.</b> Foote, Cooper &amp; Girgensohn 2002, Creating music videos using automatic media analysis, ACM Multimedia. Liao, Yu, Gong &amp; Cheng 2015, audeosynth: music-driven video montage, ACM TOG 34(4).</li>
+  <li><b>Listening.</b> Ellis 2007, Beat tracking by dynamic programming. Davies &amp; Plumbley 2006, downbeat extraction. Foote 2000, audio novelty. Aljanaki, Yang &amp; Soleymani 2017, the DEAM dataset, PLoS ONE 12(3).</li>
+  <li><b>Sound and picture.</b> Palmer, Schloss, Xu &amp; Prado-León 2013, Music-color associations are mediated by emotion, PNAS. Valdez &amp; Mehrabian 1994, Effects of color on emotions. Lang et al. 1999 and Detenber et al. 1998, on cutting pace, motion and arousal. Lipscomb 2005 and Lin et al. 2022, on cuts and musical accents.</li>
+  <li><b>Watching.</b> Farnebäck 2003, optical flow. Fischler &amp; Bolles 1981, RANSAC. Hasler &amp; Süsstrunk 2003, colourfulness. Radford et al. 2021, CLIP.</li>
+  <li><b>AI blend.</b> Meng et al. 2022, SDEdit. Sauer et al. 2024, adversarial diffusion distillation (SD-Turbo). Khachatryan et al. 2023, Text2Video-Zero. Yang, Zhou, Liu &amp; Loy 2023, Rerender A Video.</li>
+</ul>
+<p class="small">Songs: [TEAM: name the two songs and their rights]. Footage: our own.</p>
+</section>
+</main>
+</body>
+</html>
