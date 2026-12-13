@@ -31,7 +31,8 @@ After a film is made, clicking a shot in the strip under it jumps there and offe
 The song is read in parts, not as a whole: its beats and bar lines, its sections, and a curve of how energetic
 it is from beat to beat. That curve comes from a formula fitted to listeners' ratings of 1,802 pieces of music
 (`tools/fit_energy.py`; its numbers are in `beatcut/energy_model.json`). The mood reading is fitted the same way (`tools/fit_mood.py`, `beatcut/mood_model.json`). Cuts fall on bar lines. Energetic passages get shorter shots, more camera motion and
-more vivid footage; the song's mood (major or minor) sets how light and how yellow or blue the footage is.
+more vivid footage; the song's mood (read from how bright it sounds) sets how light and how yellow or blue the
+footage is. A song the beat tracker reads above 140 beats a minute is counted at half that pace.
 `docs/matching_rules.md` lists every rule with the research behind it, says which numbers are our own choice,
 and reports what the first films measure.
 
@@ -45,9 +46,11 @@ and reports what the first films measure.
 | `server/music.py` | Keeps the chosen song and draws its waveform. |
 | `server/film.py` | Makes a film: small copies of large clips, then the engine's `analyze`, `edit` and `render`. |
 | `beatcut/` | The engine: song analysis, clip analysis, what clips show (`content.py`), choice of shots, rendering (`render.py` for cuts, `transitions.py` for dissolves, `blend.py` for AI blends). |
-| `tools/fit_energy.py` | Fits the energy formula to listeners' ratings. Needs the DEAM dataset in `data/deam` (below). |
-| `tests/` | The engine's tests: `.venv/bin/python -m pytest tests`. |
-| `docs/matching_rules.md` | Every rule for matching music and footage, with its source. |
+| `tools/fit_energy.py`, `tools/fit_mood.py` | Fit the energy and mood formulas to listeners' ratings. Need the DEAM dataset in `data/deam` (below). |
+| `tools/checks/` | The scripts behind the results we report: many other songs, other folders, the videos split in half, the finished films measured (see below). |
+| `tests/` | The tests (87): `.venv/bin/python -m pytest tests`. |
+| `docs/matching_rules.md` | Every rule for matching music and footage, with its source, and every measurement. |
+| `site/` | The project page. `tools/make_site.py` draws its figures from the films' own data; `tools/make_site_media.py` copies the films in. |
 | `cache/` | Everything the app writes. Safe to delete; the user's folder is never changed. |
 
 Each clip is analyzed once and remembered in `cache/library`, so a second film from the same folder starts
@@ -95,6 +98,21 @@ unpack them into `data/deam/audio` and `data/deam/annotations`. Then:
 ```
 
 DEAM's ratings are licensed CC BY-NC; the dataset is not part of this repository, only the numbers fitted on it.
+
+## The checks behind the results
+
+They need the app's own analysis of a trip folder, so make one film from that folder first. `BEATCUT_TRIP` is
+the folder of videos; results go to `cache/checks/`.
+
+```bash
+cd tools/checks
+export BEATCUT_TRIP=~/Videos/my-trip
+../../.venv/bin/python many_songs.py 18 2 && ../../.venv/bin/python songs_summary.py   # 126 DEAM songs: analysis and shot planning
+../../.venv/bin/python many_edits.py 12 90 157 2002 2008                                # whole edits of the trip for other songs (DEAM ids)
+../../.venv/bin/python halves.py sad=<song id> lively=<song id>                         # the videos split in half, each half its own film (app running)
+../../.venv/bin/python folder_films.py <folder>:<song id>:cuts                          # a film from any other folder (app running)
+../../.venv/bin/python watch_film.py <run>                                              # a finished film: picture cuts against beats in its own sound
+```
 
 ## Where the code came from
 

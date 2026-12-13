@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parent.parent
 FILMS = ROOT / "cache" / "films"
 MEDIA = ROOT / "site" / "media"
 RUNS = {  # name on the page: the run it was made in
-    "mountain_cuts": "20261213-140436", "country_cuts": "20261213-140332", "sad_cuts": "20261213-140340",
+    "country_cuts": "20261213-140332", "sad_cuts": "20261213-140340",
     "country_dissolve": "20261213-140348",
     "country_blend": "20261211-004307", "country_dissolve_1211": "20261211-003406",
 }

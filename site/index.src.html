@@ -17,14 +17,14 @@
 
 <main>
 <figure class="hero">
-  <video controls preload="metadata" poster="media/mountain_cuts.jpg" src="media/mountain_cuts.mp4"></video>
-  <figcaption>Made by the app from the clips of a five-day road trip, set to Grieg's <i>In the Hall of the Mountain King</i>. Nobody chose a shot or a cut. Watch the pace: {{CAP_MOUNTAIN}}</figcaption>
+  <video controls preload="metadata" poster="media/country_dissolve.jpg" src="media/country_dissolve.mp4"></video>
+  <figcaption>One minute made by the app from the clips of a five-day road trip. Nobody chose a shot or a cut.</figcaption>
 </figure>
 
 <section>
 <h2>What it does</h2>
 <p>You come home from a trip with a couple of hundred short videos. Almost nobody turns them into a film, because that means watching all of them, choosing the good seconds, putting them in order and cutting them to music. beatcut does that part. You point it at the folder, pick a song and a length, and a minute later you have a film that keeps the order of your trip and changes shot when the music does.</p>
-<p>The song is not just a soundtrack laid under the pictures. It decides which footage is used and how fast it is cut. Here are the same videos set to two other songs:</p>
+<p>The song is not just a soundtrack laid under the pictures. It decides which footage is used and how fast it is cut. Here are the same videos set to two songs:</p>
 <div class="pair">
   <figure><video controls preload="metadata" poster="media/country_cuts.jpg" src="media/country_cuts.mp4"></video>
     <figcaption><b>A lively, happy song.</b> {{CAP_COUNTRY}}</figcaption></figure>
@@ -70,16 +70,13 @@
 </ol>
 
 <figure class="chart">
-  <h4>In the Hall of the Mountain King: the music's energy, and where the film cuts</h4>
-  {{FIG_ENERGY_MOUNTAIN}}
-  <img src="media/strip_mountain_cuts.jpg" alt="One picture for each shot, as wide as the shot is long" loading="lazy">
-  <h4>The lively song</h4>
+  <h4>The lively song: its energy over the film, and where the film cuts</h4>
   {{FIG_ENERGY_COUNTRY}}
-  <img src="media/strip_country_cuts.jpg" alt="One picture for each shot" loading="lazy">
+  <img src="media/strip_country_cuts.jpg" alt="One picture for each shot, as wide as the shot is long" loading="lazy">
   <h4>The sad song</h4>
   {{FIG_ENERGY_SAD}}
   <img src="media/strip_sad_cuts.jpg" alt="One picture for each shot" loading="lazy">
-  <figcaption>The line is how energetic each beat sounds, each vertical mark is a cut, and below is one picture per shot, as wide as the shot is long. The Grieg piece starts as a whisper and ends in a frenzy, and the cuts crowd together as it builds. Each song is placed on the scale by its mood, low for a sad one and high for a happy one, and moves within its own range from there.</figcaption>
+  <figcaption>The line is how energetic each beat sounds, each vertical mark is a cut, and below is one picture per shot, as wide as the shot is long. Each song is placed on the scale by its mood, low for a sad one and high for a happy one, and moves within its own range from there. Where the line is low the shots are long; where it rises they get shorter.</figcaption>
 </figure>
 
 <table class="rules">
@@ -134,6 +131,8 @@
 </table>
 <p>Of the {{N_EDITS}} edits (each song with cuts and with dissolves), {{N_WHOLE}} came out at full length, with shots from all five days, in the order of the trip. In the finished films the cuts lie a median 10 to 12 thousandths of a second from a beat of the film's own sound track.</p>
 <p>With dissolves the pace of the music shows in how long each dissolve lasts, not in how long each shot is: hand-held clips are short, and a shot that gives part of itself to a dissolve on each side has little length left to vary.</p>
+<h3>A piece that builds</h3>
+<p>The two songs above change only a little over a minute. To see the pace follow the music, we set the trip to the whole of Grieg's <i>In the Hall of the Mountain King</i>, which starts as a whisper and ends in a frenzy: {{MOUNTAIN}}.</p>
 <h3>Other videos</h3>
 <p>We also ran it on footage that is not ours: public walking-tour videos of nine cities, once cut into 45 clips of fifteen seconds and once as four unbroken takes of a minute and a half each. All four films we made came out at full length. The lively song again got the moving footage (two to three times the camera motion of the sad one) and the faster cuts. From the long takes each video supplies several shots, never the same footage twice. And with clips this long, slow dissolves follow the music in shot length as well: in both dissolve films the energetic parts got the shorter shots.</p>
 <p class="honest"><b>What this does and does not show.</b> These are the app's measurements of its own choices. They show that it follows its rules on songs and videos it was not built around. Whether a viewer <em>feels</em> the match is a different question, and the next thing to test.</p>

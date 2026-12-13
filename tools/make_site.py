@@ -176,7 +176,7 @@ def counts() -> dict:
 
 
 def main():
-    for name in RUNS:
+    for name in ("country_cuts", "sad_cuts"):  # the films shown on the page
         strip(name)
     transition_frames()
     mood, move, table, r_mood, r_move, count = songs()
@@ -185,13 +185,12 @@ def main():
         "CAP_COUNTRY": f"{country['shots']} shots of {country['short']:.0f} to {country['long']:.0f} seconds, and a camera that moves "
                        f"{country['camera'] / sad['camera']:.1f} times as much as in the film beside it.",
         "CAP_SAD": f"{sad['shots']} shots of {sad['short']:.0f} to {sad['long']:.0f} seconds, and a calmer camera.",
-        "CAP_MOUNTAIN": f"{mountain['shots']} shots in {mountain['seconds'] / 60:.1f} minutes. In the quiet third of the piece a shot lasts "
-                        f"{mountain['calm']:.1f} seconds on average; in the loudest third, {mountain['full']:.1f}.",
+        "MOUNTAIN": f"a shot lasts {mountain['calm']:.1f} seconds on average in the quiet third of the piece and "
+                    f"{mountain['full']:.1f} in the loudest third ({mountain['shots']} shots in {mountain['seconds'] / 60:.1f} minutes)",
     }
     words.update({key: str(value) for key, value in counts().items()})
     page = (SITE / "index.src.html").read_text()
-    for key, value in {"FIG_ENERGY_MOUNTAIN": energy("mountain_cuts", "In the Hall of the Mountain King"),
-                       "FIG_ENERGY_COUNTRY": energy("country_cuts", "Country Roads"), "FIG_ENERGY_SAD": energy("sad_cuts", "the sad song"),
+    for key, value in {"FIG_ENERGY_COUNTRY": energy("country_cuts", "Country Roads"), "FIG_ENERGY_SAD": energy("sad_cuts", "the sad song"),
                        "FIG_BARS": bars(), "FIG_MOOD": mood, "FIG_MOVE": move, "TABLE_SONGS": table,
                        "R_MOOD": f"{r_mood:+.2f}", "R_MOVE": f"{r_move:+.2f}", "N_SONGS": str(count), **words}.items():
         marker = "{{" + key + "}}"
