@@ -140,7 +140,7 @@ def scatter(rows, xkey, ykey, xlabel, ylabel, xlim, ylim, yfmt="{:.2f}") -> str:
 
 
 def songs():
-    rows = [r for r in json.loads((SITE / "data" / "songs_39.json").read_text()) if r["style"] == "cuts" and not r.get("failed")]
+    rows = [r for r in json.loads((SITE / "songs_39.json").read_text()) if r["style"] == "cuts" and not r.get("failed")]
     for r in rows:
         r["level"] = float(np.mean(r["energy"]))
     c = lambda a, b: float(np.corrcoef([r[a] for r in rows], [r[b] for r in rows])[0, 1])
