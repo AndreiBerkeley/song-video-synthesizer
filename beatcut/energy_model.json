@@ -1,0 +1,19 @@
+{
+ "centroid": 10.607294443047934,
+ "offset": 0.13734570384915534,
+ "per_octave_song": 0.2888418381289175,
+ "per_db": 0.02012622767875173,
+ "per_octave": 0.16675123156674523,
+ "scale": [
+  -0.21838363363441643,
+  0.38497269500674725
+ ],
+ "checked": {
+  "between_songs": 0.65,
+  "within_whole_songs": 0.64,
+  "pieces": 1802,
+  "ratings": 129999,
+  "window_s": 3.0
+ },
+ "source": "Fitted by tools/fit_energy.py on DEAM (Aljanaki, Yang and Soleymani 2017, doi:10.1371/journal.pone.0173392). Arousal is on DEAM's scale of -1 to 1; `scale` holds the values the formula gives the calmest and the most energetic 5% of the pieces."
+}

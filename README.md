@@ -1,0 +1,106 @@
+# beatcut app
+
+Pick a folder of videos from a trip and a song. The app makes a film of the trip, cut to the song: the clips
+stay in the order they were filmed, the song's mood decides which moments are used and how long each shot
+lasts, and every cut lands on a beat.
+
+## Run it
+
+```bash
+python3.12 -m venv .venv && .venv/bin/pip install -r requirements.txt   # once
+.venv/bin/python run.py
+```
+
+Then open http://127.0.0.1:7860. Nothing else needs installing: ffmpeg comes with the `imageio-ffmpeg` package.
+
+## What the user gives and can change
+
+| | |
+| --- | --- |
+| Videos | A folder. The main area shows every video, by day, in the order filmed. Pointing at one plays it; clicking leaves it out or puts it back. Every day gets the same share of the film. |
+| Song | Any audio file. Dragging across the waveform sets where the film starts and how long it is. |
+| Transitions | Cuts, or slow dissolves: neighbouring shots are chosen and lined up so their skylines meet, and the dissolve is shorter where they do not (longer shots, picture enlarged by 12%; about a minute to render). Or AI blends: the dissolve with each transition repainted by an image model so two shots become one picture (see below). |
+| Mood | Sad to happy. Read from how bright the song sounds (a loose guide), or chosen on a slider. Sets how light and how yellow or blue the footage is. |
+| Pace | Auto follows the song's energy: longer shots in calm parts, shorter in energetic ones. Or twice or half as long. |
+
+After a film is made, clicking a shot in the strip under it jumps there and offers to leave that video out;
+"Remake the film" then makes it again without it. That is how a shot that does not belong is replaced.
+
+## How the song decides the film
+
+The song is read in parts, not as a whole: its beats and bar lines, its sections, and a curve of how energetic
+it is from beat to beat. That curve comes from a formula fitted to listeners' ratings of 1,802 pieces of music
+(`tools/fit_energy.py`; its numbers are in `beatcut/energy_model.json`). The mood reading is fitted the same way (`tools/fit_mood.py`, `beatcut/mood_model.json`). Cuts fall on bar lines. Energetic passages get shorter shots, more camera motion and
+more vivid footage; the song's mood (major or minor) sets how light and how yellow or blue the footage is.
+`docs/matching_rules.md` lists every rule with the research behind it, says which numbers are our own choice,
+and reports what the first films measure.
+
+## How it is put together
+
+| Part | What it does |
+| --- | --- |
+| `web/` | The page: plain HTML, CSS and JavaScript, no build step. |
+| `server/app.py` | The requests the page makes. One film is made at a time, in the background. |
+| `server/footage.py` | Reads a folder: clips, recording times, thumbnails. |
+| `server/music.py` | Keeps the chosen song and draws its waveform. |
+| `server/film.py` | Makes a film: small copies of large clips, then the engine's `analyze`, `edit` and `render`. |
+| `beatcut/` | The engine: song analysis, clip analysis, what clips show (`content.py`), choice of shots, rendering (`render.py` for cuts, `transitions.py` for dissolves, `blend.py` for AI blends). |
+| `tools/fit_energy.py` | Fits the energy formula to listeners' ratings. Needs the DEAM dataset in `data/deam` (below). |
+| `tests/` | The engine's tests: `.venv/bin/python -m pytest tests`. |
+| `docs/matching_rules.md` | Every rule for matching music and footage, with its source. |
+| `cache/` | Everything the app writes. Safe to delete; the user's folder is never changed. |
+
+Each clip is analyzed once and remembered in `cache/library`, so a second film from the same folder starts
+choosing shots straight away. Every film gets a folder in `cache/films` with its settings (`config.yaml`),
+the chosen shots (`edit.json`), a log and the film.
+
+## Recognising what clips show
+
+Optional. With the recognition model on the computer, the app also looks at what each clip shows: neighbouring
+shots are chosen to show the same kind of thing, the page offers to leave out clips it is sure were filmed from
+the car, and leaving one clip out offers the ones that look like it. It needs the packages in
+`requirements-blend.txt` (torch and transformers) and the model, fetched once (600 MB; OpenAI's CLIP ViT-B/32, MIT License):
+
+```bash
+.venv/bin/python -c "from huggingface_hub import snapshot_download; snapshot_download('openai/clip-vit-base-patch32', allow_patterns=['*.json', '*.txt', 'pytorch_model.bin'])"
+```
+
+Each clip is then looked at once, at the next film (about a third of a second a clip). Without the model the app
+works as before. It runs on the processor and needs about 1 GB of memory.
+
+## AI blend
+
+The third transition style needs more than the rest of the app:
+
+```bash
+.venv/bin/pip install -r requirements-blend.txt
+```
+
+The first blend downloads the SD-Turbo model (2.4 GB; Stability AI Community License). A blend takes about a
+minute a transition and about 6 GB of memory. With less than 7 GB free the app declines to start one, because
+a computer that has to swap takes tens of minutes a transition and is hard to use meanwhile. What the model
+paints in the middle of a transition is invented; it is not footage of the trip.
+
+## Refitting the energy formula
+
+The app runs without this; `beatcut/energy_model.json` already holds the fitted numbers. To fit them again,
+download `DEAM_audio.zip` (1.3 GB) and `DEAM_Annotations.zip` from https://cvml.unige.ch/databases/DEAM/ and
+unpack them into `data/deam/audio` and `data/deam/annotations`. Then:
+
+```bash
+.venv/bin/python tools/fit_energy.py measure   # about a minute
+.venv/bin/python tools/fit_energy.py fit
+.venv/bin/python tools/fit_mood.py measure     # a few minutes
+.venv/bin/python tools/fit_mood.py fit
+```
+
+DEAM's ratings are licensed CC BY-NC; the dataset is not part of this repository, only the numbers fitted on it.
+
+## Where the code came from
+
+- `beatcut/` started as the team's beatcut package (github.com/altenb-d/beatcut, `main` at 8fc38c9). Changed
+  since: `media.py` and `render.py` no longer need ffmpeg and ffprobe installed on the computer; the song
+  analysis, the clip measures and the matching follow `docs/matching_rules.md`. `tests/` holds its tests
+  (`.venv/bin/python -m pytest tests`).
+- `web/` started from the page of the team's earlier walk app (branch `walk-conducted-by-music`), with a new
+  clip grid, mood and pace controls and a strip of the film's shots.

@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>beatcut</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <div class="app">
+    <header class="bar">
+      <div class="mark">
+        <span class="mark-glyph" aria-hidden="true"></span>
+        <span class="mark-name">beatcut <em>your trip, cut to your song</em></span>
+      </div>
+      <nav class="tabs" aria-label="What the main area shows">
+        <button type="button" data-view="videos" class="on">Videos <span class="count" id="tabCount"></span></button>
+        <button type="button" data-view="film">Film</button>
+      </nav>
+      <div class="bar-status" id="barStatus"><span class="dot"></span><span class="bar-text">Ready</span></div>
+    </header>
+
+    <main class="layout">
+      <aside class="panel" aria-label="Settings">
+        <div class="panel-scroll">
+
+          <section class="block">
+            <header class="block-head">
+              <span class="num">1</span><h2>Videos</h2>
+              <button class="quiet" id="browse" type="button">Choose folder…</button>
+            </header>
+            <input class="folder-path" id="folderPath" spellcheck="false" placeholder="or type the folder's path here"
+                   aria-label="Folder of videos">
+            <p class="note" id="footageNote">Choose the folder with the videos of your trip.</p>
+            <button class="secondary" id="review" type="button" hidden>Choose which videos to use</button>
+          </section>
+
+          <section class="block">
+            <header class="block-head">
+              <span class="num">2</span><h2>Song</h2>
+              <label class="quiet" for="songFile" id="songPick">Choose…</label>
+              <input type="file" id="songFile" accept="audio/*,.m4a,.mp3,.wav,.flac,.ogg" hidden>
+            </header>
+            <div class="song" id="song" data-empty="true">
+              <label class="song-empty" for="songFile">
+                <span>Choose a song, or drop one here</span>
+                <small>mp3, m4a, wav and most other audio files</small>
+              </label>
+              <div class="song-top">
+                <button class="play" id="play" type="button" aria-label="Play the selected part">
+                  <svg viewBox="0 0 16 16" class="i-play"><path d="M4.5 2.8v10.4L13 8z"/></svg>
+                  <svg viewBox="0 0 16 16" class="i-pause"><path d="M4 2.5h3v11H4zM9 2.5h3v11H9z"/></svg>
+                </button>
+                <div class="song-text">
+                  <div class="song-title" id="songTitle"></div>
+                  <div class="song-sub" id="songSub"></div>
+                </div>
+              </div>
+              <div class="wave" id="wave">
+                <canvas id="waveCanvas"></canvas>
+                <div class="sel" id="sel"><span class="handle l" data-edge="l"></span><span class="handle r" data-edge="r"></span></div>
+                <div class="playhead" id="playhead"></div>
+              </div>
+              <div class="readout">
+                <span id="selRange"></span>
+                <span class="sep">·</span>
+                <span id="selLength"></span>
+                <button class="link" id="whole" type="button">Whole song</button>
+              </div>
+              <p class="drop-hint" id="dropHint">The lit part of the song becomes the film. Drag across the song to change it.</p>
+            </div>
+            <audio id="audio" preload="auto"></audio>
+          </section>
+
+          <section class="block">
+            <header class="block-head"><span class="num">3</span><h2>Style</h2></header>
+
+            <div class="field">
+              <div class="label">Between shots</div>
+              <div class="seg" data-name="transitions" role="radiogroup">
+                <button type="button" data-value="cuts" class="on">Cuts</button>
+                <button type="button" data-value="dissolve">Slow dissolve</button>
+                <button type="button" data-value="blend">AI blend</button>
+              </div>
+              <p class="hint" id="transitionsHint"></p>
+            </div>
+
+            <div class="field">
+              <div class="label">Mood <span class="value" id="moodValue"></span></div>
+              <div class="seg" data-name="moodFrom" role="radiogroup">
+                <button type="button" data-value="auto" class="on">From the song</button>
+                <button type="button" data-value="chosen">I'll choose</button>
+              </div>
+              <div class="reveal" id="moodChoice">
+                <input type="range" id="mood" min="0" max="1" step="0.05" value="0.5" aria-label="Mood">
+                <div class="ends"><span>Sad</span><span>Happy</span></div>
+              </div>
+              <p class="hint" id="moodHint"></p>
+            </div>
+
+            <div class="field">
+              <div class="label">Pace</div>
+              <div class="seg" data-name="pace" role="radiogroup">
+                <button type="button" data-value="slower">Slower</button>
+                <button type="button" data-value="auto" class="on">Auto</button>
+                <button type="button" data-value="faster">Faster</button>
+              </div>
+              <p class="hint" id="paceHint"></p>
+            </div>
+          </section>
+        </div>
+
+        <footer class="panel-foot">
+          <p class="foot-note" id="footNote"></p>
+          <button class="primary" id="go" type="button">
+            <span class="go-label">Make the film</span><kbd>⌘ ↵</kbd>
+          </button>
+        </footer>
+      </aside>
+
+      <section class="stage" aria-label="Main area">
+        <canvas class="ambient" id="ambient" aria-hidden="true"></canvas>
+
+        <!-- The videos of the trip, large enough to judge, each one playable and in or out of the film -->
+        <div class="view videos-view on" id="videosView">
+          <div class="welcome" id="welcome">
+            <p class="eyebrow">Start here</p>
+            <h1>Choose the folder with the videos of your trip.</h1>
+            <p class="detail">They are read where they are. Nothing is copied or changed.</p>
+            <button class="primary inline" id="browseBig" type="button">Choose folder…</button>
+          </div>
+          <div class="library" id="library" hidden>
+            <header class="library-head">
+              <div>
+                <h1 id="libraryTitle">Your videos</h1>
+                <p class="library-sub" id="librarySub"></p>
+              </div>
+              <div class="library-tools">
+                <div class="seg small" data-name="show" role="radiogroup">
+                  <button type="button" data-value="all" class="on">All</button>
+                  <button type="button" data-value="in">In the film</button>
+                  <button type="button" data-value="out">Left out</button>
+                </div>
+                <button class="quiet" id="allIn" type="button">Use all</button>
+              </div>
+            </header>
+            <p class="library-how">Point at a video to play it. Click it to leave it out of the film, and again to put it back.</p>
+            <div class="suggest" id="suggest" hidden></div>
+            <div class="grid" id="grid"></div>
+          </div>
+        </div>
+
+        <!-- The film -->
+        <div class="view film-view" id="filmView">
+          <div class="stage-inner">
+            <div class="screen" id="screen" data-state="empty">
+              <div class="poster" id="poster" aria-hidden="true"></div>
+              <video id="video" playsinline controls preload="auto"></video>
+
+              <div class="overlay empty-view">
+                <p class="eyebrow">Your film appears here</p>
+                <h1 id="emptyTitle">Choose your videos and a song,<br>then make the film.</h1>
+              </div>
+
+              <div class="overlay progress-view">
+                <p class="eyebrow"><span id="elapsed">0:00</span></p>
+                <h1 id="stageTitle">Getting ready</h1>
+                <p class="detail" id="stageDetail"></p>
+                <ol class="steps" id="steps">
+                  <li data-step="footage">Videos</li>
+                  <li data-step="music">Song</li>
+                  <li data-step="shots">Shots</li>
+                  <li data-step="render">Render</li>
+                </ol>
+                <div class="scan" aria-hidden="true"></div>
+              </div>
+
+              <div class="overlay error-view">
+                <p class="eyebrow">Couldn't make this one</p>
+                <h1 id="errorTitle"></h1>
+                <p class="detail" id="errorDetail"></p>
+              </div>
+            </div>
+
+            <div class="energy" id="energy">
+              <canvas id="energyCanvas" aria-label="How energetic the song is over the film"></canvas>
+              <span class="energy-label">Song energy</span>
+            </div>
+            <div class="strip" id="strip" aria-label="The shots of the film, in order"></div>
+
+            <!-- What can be done with the shot that was clicked -->
+            <div class="shot-bar" id="shotBar">
+              <span class="shot-text" id="shotText"></span>
+              <button class="quiet" id="shotDrop" type="button">Leave this video out</button>
+              <button class="secondary small" id="remake" type="button" hidden>Remake the film</button>
+            </div>
+
+            <div class="caption" id="caption">
+              <div class="meta" id="meta"></div>
+              <div class="actions">
+                <a class="quiet" id="download" download="film.mp4">Download</a>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="grain" aria-hidden="true"></div>
+      </section>
+    </main>
+  </div>
+  <div class="toast" id="toast" role="status"><span id="toastText"></span><button class="link" id="toastDo" type="button" hidden></button></div>
+  <script src="/static/app.js"></script>
+</body>
+</html>

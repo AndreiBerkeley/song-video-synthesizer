@@ -1,0 +1,15 @@
+{
+ "centroid": 10.607294443047934,
+ "offset": 0.09768849435577738,
+ "per_octave": 0.1521542477022949,
+ "scale": [
+  -0.0897003205093702,
+  0.22813184977283366
+ ],
+ "checked": {
+  "agreement": 0.42,
+  "how_major_alone": 0.09,
+  "pieces": 1802
+ },
+ "source": "Fitted by tools/fit_mood.py on DEAM (Aljanaki, Yang and Soleymani 2017). Valence is on DEAM's scale of -1 to 1; `scale` holds the values the formula gives the saddest and the happiest 5% of the pieces."
+}

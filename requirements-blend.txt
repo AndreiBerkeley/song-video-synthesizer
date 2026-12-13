@@ -1,0 +1,7 @@
+# For the "AI blend" transitions and for recognising what clips show (torch and transformers are enough for
+# the latter). The app runs without these; cuts and slow dissolves need none of them.
+torch>=2.2
+diffusers>=0.30
+transformers>=4.40
+accelerate>=0.30
+pillow>=10.0
