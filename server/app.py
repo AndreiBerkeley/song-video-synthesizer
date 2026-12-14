@@ -43,8 +43,11 @@ def folder(path: str):
 def browse():
     """The macOS folder picker, so footage is read where it is instead of uploaded."""
     script = 'POSIX path of (choose folder with prompt "Choose the folder with your videos")'
-    done = subprocess.run(["osascript", "-e", script], capture_output=True, text=True)
-    return {"path": done.stdout.strip() if done.returncode == 0 and done.stdout.strip() else None}
+    try:
+        done = subprocess.run(["osascript", "-e", script], capture_output=True, text=True)
+    except FileNotFoundError:  # not a Mac: the page asks for the path to be typed instead
+        return {"path": None, "picker": False}
+    return {"path": done.stdout.strip() if done.returncode == 0 and done.stdout.strip() else None, "picker": True}
 
 
 @app.get("/api/thumb/{key}/{name}")
