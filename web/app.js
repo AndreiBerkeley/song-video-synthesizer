@@ -85,8 +85,9 @@ async function loadFolder(path) {
 // The path box shows a shortened path that keeps the folder's own name, and the full path while it is edited.
 function shortPath(path) {
   const home = state.home && path.startsWith(state.home) ? "~" + path.slice(state.home.length) : path;
-  const parts = home.split("/");
-  return parts.length > 4 ? [parts[0], "…", ...parts.slice(-3)].join("/") : home;
+  const sep = home.includes("\\") && !home.includes("/") ? "\\" : "/";  // Windows paths use backslashes
+  const parts = home.split(sep);
+  return parts.length > 4 ? [parts[0], "…", ...parts.slice(-3)].join(sep) : home;
 }
 
 const outKey = () => `beatcut.out.${state.folder.path}`;
@@ -102,7 +103,7 @@ function showFolder(folder) {
   state.used = new Map();
   $("#welcome").hidden = true;
   $("#library").hidden = false;
-  $("#libraryTitle").textContent = folder.path.split("/").filter(Boolean).pop() || "Your videos";
+  $("#libraryTitle").textContent = folder.path.split(/[\\/]/).filter(Boolean).pop() || "Your videos";
 
   const days = new Map();
   folder.clips.forEach((clip) => {
@@ -334,8 +335,16 @@ function setPoster(clips) {
 }
 
 async function browse() {
-  const { path } = await api("/api/browse", { method: "POST" });
-  if (path) loadFolder(path);
+  try {
+    const { path, picker } = await api("/api/browse", { method: "POST" });
+    if (path) loadFolder(path);
+    else if (picker === false) {
+      toast("On this computer, type or paste the folder's path in the box on the left.");
+      $("#folderPath").focus();
+    }
+  } catch (error) {
+    toast(error.message);
+  }
 }
 $("#browse").addEventListener("click", browse);
 $("#browseBig").addEventListener("click", browse);
@@ -826,3 +835,9 @@ showFootNote();
   if (job.state === "running") { showProgress(job); poll(); }
   else if (job.state === "done") finish(job);
 })();
+
+// The shortcut hint on the main button: Command on a Mac, Ctrl elsewhere.
+if (!/Mac|iPhone|iPad/.test(navigator.platform)) {
+  const key = document.querySelector("#go kbd");
+  if (key) key.textContent = "Ctrl ↵";
+}

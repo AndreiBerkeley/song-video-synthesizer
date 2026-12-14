@@ -11,7 +11,16 @@ python3.12 -m venv .venv && .venv/bin/pip install -r requirements.txt   # once
 .venv/bin/python run.py
 ```
 
+On Windows (PowerShell):
+
+```powershell
+py -3.12 -m venv .venv; .venv\Scripts\pip install -r requirements.txt   # once
+.venv\Scripts\python run.py
+```
+
 Then open http://127.0.0.1:7860. Nothing else needs installing: ffmpeg comes with the `imageio-ffmpeg` package.
+The "Choose folder…" button opens a folder picker on macOS; on Windows and Linux, type or paste the folder's path
+into the box above it.
 
 ## What the user gives and can change
 

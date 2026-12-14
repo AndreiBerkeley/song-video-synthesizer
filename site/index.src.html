@@ -18,7 +18,7 @@
 <main>
 <figure class="hero">
   <video controls preload="metadata" poster="media/country_dissolve.jpg" src="media/country_dissolve.mp4"></video>
-  <figcaption>One minute made by the app from the clips of a five-day road trip. Nobody chose a shot or a cut.</figcaption>
+  <figcaption>One minute made by the app from the clips of a five-day road trip. Apart from leaving out 13 clips (filmed from the car, people close to the camera, a finger on the lens), nobody chose a shot or a cut.</figcaption>
 </figure>
 
 <section>
@@ -135,13 +135,29 @@
 <p>The two songs above change only a little over a minute. To see the pace follow the music, we set the trip to the whole of Grieg's <i>In the Hall of the Mountain King</i>, which starts as a whisper and ends in a frenzy: {{MOUNTAIN}}.</p>
 <h3>Other videos</h3>
 <p>We also ran it on footage that is not ours: public walking-tour videos of nine cities, once cut into 45 clips of fifteen seconds and once as four unbroken takes of a minute and a half each. All four films we made came out at full length. The lively song again got the moving footage (two to three times the camera motion of the sad one) and the faster cuts. From the long takes each video supplies several shots, never the same footage twice. And with clips this long, slow dissolves follow the music in shot length as well: in both dissolve films the energetic parts got the shorter shots.</p>
-<p class="honest"><b>What this does and does not show.</b> These are the app's measurements of its own choices. They show that it follows its rules on songs and videos it was not built around. Whether a viewer <em>feels</em> the match is a different question, and the next thing to test.</p>
+<p class="honest"><b>What this does and does not show.</b> These are the app's measurements of its own choices. They show that it follows its rules on songs and videos it was not built around. Whether a viewer <em>feels</em> the match is a different question; the next section has a first, small answer.</p>
+</section>
+
+<section>
+<h2>What viewers said</h2>
+<p>Before the presentation we asked ten people outside the team to watch three one-minute films of the trip, all cut to the same lively song, labelled only A, B and C. One was made by an earlier version of beatcut (cuts only, without the recognition model), one by the same version with its match cuts switched off, and one with random clips on the same beats. Each viewer rated every film on four statements from 1 to 5 and then ranked the three.</p>
+<table class="rules">
+  <thead><tr><th>Ten viewers</th><th>beatcut</th><th>Without match cuts</th><th>Random clips</th></tr></thead>
+  <tbody>
+  <tr><td>ranked it first</td><td>5</td><td>3</td><td>2</td></tr>
+  <tr><td>ranked it first or second</td><td>9</td><td>7</td><td>4</td></tr>
+  <tr><td>ranked it last</td><td>1</td><td>3</td><td>6</td></tr>
+  <tr><td>mean rank (1 = best)</td><td>1.6</td><td>2.0</td><td>2.4</td></tr>
+  </tbody>
+</table>
+<p>The same three films measured with the app's own numbers point the same way. Against six random edits, the earlier version kept every cut in the order of the trip (random: half of them), showed no tilted or repeated shot (random: two to three per film), and broke the camera motion at the cuts much less (0.38 on a scale where 0 means the motion carries on and 2 that it reverses; random 0.56 &plusmn; 0.07). With match cuts switched off it was back at random level (0.59), so that part of the gain comes from the match cuts and not from keeping the order.</p>
+<p class="honest"><b>What this does and does not show.</b> Ten viewers are too few for the ranking to be significant (Friedman test, <i>p</i> = 0.20), two of them gave every film full marks, and some are friends and family. On the single statements the version without match cuts even scored slightly higher for fitting the music and overall. The films were made by an earlier version of the app; the current one chooses shots by other rules. We read the result as consistent with the measurements, not as proof, and a larger test with the current app is the first thing on our list.</p>
 </section>
 
 <section>
 <h2>What comes next</h2>
 <ul>
-  <li><b>Ask viewers.</b> Show the same trip cut by the app, cut at random, and cut off the beat, and see which people prefer and whether they notice why.</li>
+  <li><b>Ask more viewers, with the current app.</b> Show the same trip cut by the app, cut at random, and cut off the beat, to many more people, and see which they prefer and whether they notice why.</li>
   <li><b>A faster AI blend.</b> It needs about 7 GB of free memory and a minute per transition today. A smaller model would make it as quick as the other two styles.</li>
   <li><b>More trips.</b> Everything here was tuned on one road trip. The city walks show it carries over; other people's holidays will show how far.</li>
 </ul>
@@ -151,6 +167,7 @@
 <h2>How we got here</h2>
 <p>The project started somewhere else. The course suggested "video and audio synchronisation, think Fantasia", and our first version was a walk through European cities, using public walking-tour videos, in which the music decided which street you were on. The hard part was changing city without it feeling like a change of scene. Cuts, crossfades and moving seams all failed that test, which is what led to repainting the in-between frames with a diffusion model.</p>
 <p>In early December we moved to our own footage: a road trip one of us had just filmed. A film of your own trip is something people actually want, and the trip's order gave the problem a shape. We rebuilt the system as one app with three styles, replaced the hand-set rules with ones we could defend, and kept the diffusion transition as the third style, small enough to run on a laptop.</p>
+<p>Following the course's encouragement, most of the code was written with AI coding agents, over many sessions and versions. The decisions were ours: the two pivots, which links between music and picture to trust, the checks against listeners' ratings and other songs, tuning the weights by watching the films, and the viewer survey.</p>
 </section>
 
 <section class="sources">

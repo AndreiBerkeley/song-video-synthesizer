@@ -7,6 +7,7 @@ the edit the engine chose (edit.json), the log and the film itself.
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import threading
@@ -48,7 +49,12 @@ BLEND_MEMORY_GB = 7.0  # free memory an AI blend needs: the model peaks at about
 
 
 def free_memory_gb():
-    """Memory that can be had without pushing other apps into swap, in GB; None where it cannot be told (not a Mac)."""
+    """Memory that can be had without pushing other apps into swap, in GB; None where it cannot be told."""
+    try:
+        import psutil  # Windows and Linux (and macOS), if installed
+        return psutil.virtual_memory().available / 2 ** 30
+    except ImportError:
+        pass
     try:
         text = subprocess.run(["vm_stat"], capture_output=True, text=True, timeout=5).stdout
         size = int(re.search(r"page size of (\d+) bytes", text).group(1))
@@ -84,7 +90,8 @@ def run(cmd, log, on_line=None):
         raise Stopped()
     log.write("$ " + " ".join(str(c) for c in cmd) + "\n")
     _process = subprocess.Popen([str(c) for c in cmd], cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                                text=True, env=dict(os.environ, PYTHONUNBUFFERED="1"))
+                                text=True, encoding="utf-8", errors="replace",
+                                env=dict(os.environ, PYTHONUNBUFFERED="1", PYTHONIOENCODING="utf-8"))
     last = ""
     for line in _process.stdout:
         line = line.rstrip()
@@ -116,7 +123,14 @@ def prepare(folder, job, log):
         info = index[name]
         source = Path(info["path"])
         if 0 < info["height"] <= PROXY_HEIGHT:
-            (lib / "proxies" / source.name).symlink_to(source)
+            target = lib / "proxies" / source.name
+            try:
+                target.symlink_to(source)
+            except OSError:  # Windows without Developer Mode may not make links
+                try:
+                    os.link(source, target)  # a hard link, when the cache is on the same drive
+                except OSError:
+                    shutil.copy2(source, target)
             continue
         job.update(detail=f"Making a small copy of clip {number} of {len(todo)}")
         partial = lib / "proxies" / f".{name}.tmp.mp4"
@@ -134,7 +148,7 @@ def prepare(folder, job, log):
 
 def make(order, song, run_dir, job):
     """The whole job. `order` is what the page asked for; `job` is the progress the page reads."""
-    log = (run_dir / "log.txt").open("w")
+    log = (run_dir / "log.txt").open("w", encoding="utf-8")
     try:
         if order.transitions == "blend":
             free = free_memory_gb()
