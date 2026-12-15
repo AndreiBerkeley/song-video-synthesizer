@@ -1,0 +1,389 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>beatcut: your trip, cut to your song</title>
+<meta name="description" content="Give it your trip videos and a song. It gives back a film cut to that song. CS180 final project, Fall 2026.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <p class="course">CS180 · Intro to Computer Vision and Computational Photography · Fall 2026 · Final project</p>
+  <h1>beatcut</h1>
+  <p class="lede">Give it the videos from your trip and a song.<br>It gives back a film, cut to that song.</p>
+  <p class="team">[TEAM: four names] · <a href="https://github.com/altenb-d/beatcut/tree/app">code</a></p>
+</header>
+
+<main>
+<figure class="hero">
+  <video controls preload="metadata" poster="media/country_dissolve.jpg" src="media/country_dissolve.mp4"></video>
+  <figcaption>One minute made by the app from the clips of a five-day road trip. Nobody chose a shot or a cut.</figcaption>
+</figure>
+
+<section>
+<h2>What it does</h2>
+<p>You come home from a trip with a couple of hundred short videos. Almost nobody turns them into a film, because that means watching all of them, choosing the good seconds, putting them in order and cutting them to music. beatcut does that part. You point it at the folder, pick a song and a length, and a minute later you have a film that keeps the order of your trip and changes shot when the music does.</p>
+<p>The song is not just a soundtrack laid under the pictures. It decides which footage is used and how fast it is cut. Here are the same videos set to two songs:</p>
+<div class="pair">
+  <figure><video controls preload="metadata" poster="media/country_cuts.jpg" src="media/country_cuts.mp4"></video>
+    <figcaption><b>A lively, happy song.</b> 17 shots of 3 to 6 seconds, and a camera that moves 1.5 times as much as in the film beside it.</figcaption></figure>
+  <figure><video controls preload="metadata" poster="media/sad_cuts.jpg" src="media/sad_cuts.mp4"></video>
+    <figcaption><b>A calm, sad song.</b> 12 shots of 4 to 6 seconds, and a calmer camera.</figcaption></figure>
+</div>
+</section>
+
+<section>
+<h2>Three ways to get from one shot to the next</h2>
+<div class="styles">
+  <div><h3>Cut</h3><p>The picture changes on a bar line of the song. Ten seconds to make a one-minute film.</p></div>
+  <div><h3>Slow dissolve</h3><p>The two shots are slid until their skylines meet, then one melts into the other around the bar line.</p></div>
+  <div><h3>AI blend</h3><p>The same dissolve, but every in-between frame is repainted by an image model, so it shows one picture instead of two laid over each other.</p></div>
+</div>
+<figure>
+  <video class="wide" autoplay muted loop playsinline preload="metadata" src="media/transition_2.mp4"></video>
+  <img class="wide" src="media/transition_frames.jpg" alt="Five moments of one change of shot: slow dissolve above, AI blend below" loading="lazy">
+  <figcaption>The same change of shot twice. <b>Left and upper row: slow dissolve.</b> In the middle you see a canyon and a mountain valley at once. <b>Right and lower row: AI blend.</b> Every frame is a single landscape. The frames in between are generated, so for a second you see a place that is in neither clip (here, a meadow under snowy cliffs). It runs on a laptop, at about a minute per transition.</figcaption>
+</figure>
+<div class="pair">
+  <figure><video controls preload="metadata" poster="media/country_dissolve_1211.jpg" src="media/country_dissolve_1211.mp4"></video>
+    <figcaption>Slow dissolves.</figcaption></figure>
+  <figure><video controls preload="metadata" poster="media/country_blend.jpg" src="media/country_blend.mp4"></video>
+    <figcaption>The same shots with AI blends.</figcaption></figure>
+</div>
+</section>
+
+<section>
+<h2>Why this is more than cutting on the beat</h2>
+<p>Cutting video to the beat of a song is not new. Phone apps do it, and research systems have done it for twenty years: Foote, Cooper and Girgensohn cut home video to a song in 2002, and <i>audeosynth</i> (Liao et al., 2015) matched how much the picture moves to how the music moves. In systems like these, which footage belongs to which music is a design decision of the authors.</p>
+<p>We set ourselves one rule: every link between sound and picture has to come from somewhere. Either a study shows it, or we measured it ourselves, or we say plainly that it is our choice. Links with nothing behind them were thrown out. That rule changed the project more than any piece of code, because several things we were sure of turned out to be wrong (see <a href="#learned">what we learned</a>).</p>
+<p>Two further choices make the problem simpler than in earlier work. A trip has an order, and we keep it: the film runs from the first day to the last, and every day gets its share. With the order fixed, choosing the best clip for every shot is no longer a search that might miss the best answer. It can be solved exactly.</p>
+</section>
+
+<section>
+<h2>How it works</h2>
+<ol class="steps">
+  <li><b>It listens.</b> Beats, the bar lines between them, where verse turns into chorus, how energetic every beat sounds, and whether the song as a whole sounds sad or happy.</li>
+  <li><b>It watches every clip</b>, ten times a second: how the camera moves, how light and how colourful the picture is, where the skyline sits, whether the camera is being raised or put away, and what the picture shows.</li>
+  <li><b>It plans the shots from the song alone.</b> Every cut falls on a bar line. Calm parts get long shots, energetic parts short ones.</li>
+  <li><b>It fills every shot</b> with the stretch of a clip that fits the music there, and chooses all of them together so that neighbouring shots also fit each other.</li>
+</ol>
+
+<figure class="chart">
+  <h4>The lively song: its energy over the film, and where the film cuts</h4>
+  <svg viewBox="0 0 720 150" role="img" aria-label="Energy of Country Roads over the film, with the cuts">
+<line class="grid" x1="34" x2="712" y1="128.0" y2="128.0"/>
+<text class="tick" x="28" y="131.5" text-anchor="end">calm</text>
+<line class="grid" x1="34" x2="712" y1="70.0" y2="70.0"/>
+<line class="grid" x1="34" x2="712" y1="12.0" y2="12.0"/>
+<text class="tick" x="28" y="15.5" text-anchor="end">full</text>
+<text class="tick" x="34.0" y="144" text-anchor="middle">0 s</text>
+<text class="tick" x="149.8" y="144" text-anchor="middle">10 s</text>
+<text class="tick" x="265.7" y="144" text-anchor="middle">20 s</text>
+<text class="tick" x="381.5" y="144" text-anchor="middle">30 s</text>
+<text class="tick" x="497.3" y="144" text-anchor="middle">40 s</text>
+<text class="tick" x="613.2" y="144" text-anchor="middle">50 s</text>
+<line class="cut" x1="88.1" x2="88.1" y1="12" y2="128"><title>cut at 4.7 s</title></line>
+<line class="cut" x1="154.9" x2="154.9" y1="12" y2="128"><title>cut at 10.4 s</title></line>
+<line class="cut" x1="222.0" x2="222.0" y1="12" y2="128"><title>cut at 16.2 s</title></line>
+<line class="cut" x1="255.6" x2="255.6" y1="12" y2="128"><title>cut at 19.1 s</title></line>
+<line class="cut" x1="289.2" x2="289.2" y1="12" y2="128"><title>cut at 22.0 s</title></line>
+<line class="cut" x1="323.6" x2="323.6" y1="12" y2="128"><title>cut at 25.0 s</title></line>
+<line class="cut" x1="357.2" x2="357.2" y1="12" y2="128"><title>cut at 27.9 s</title></line>
+<line class="cut" x1="391.5" x2="391.5" y1="12" y2="128"><title>cut at 30.9 s</title></line>
+<line class="cut" x1="425.5" x2="425.5" y1="12" y2="128"><title>cut at 33.8 s</title></line>
+<line class="cut" x1="459.1" x2="459.1" y1="12" y2="128"><title>cut at 36.7 s</title></line>
+<line class="cut" x1="492.7" x2="492.7" y1="12" y2="128"><title>cut at 39.6 s</title></line>
+<line class="cut" x1="526.3" x2="526.3" y1="12" y2="128"><title>cut at 42.5 s</title></line>
+<line class="cut" x1="560.3" x2="560.3" y1="12" y2="128"><title>cut at 45.4 s</title></line>
+<line class="cut" x1="593.9" x2="593.9" y1="12" y2="128"><title>cut at 48.3 s</title></line>
+<line class="cut" x1="627.4" x2="627.4" y1="12" y2="128"><title>cut at 51.2 s</title></line>
+<line class="cut" x1="660.6" x2="660.6" y1="12" y2="128"><title>cut at 54.1 s</title></line>
+<polygon class="wash" points="37.8,128.0 37.8,62.6 46.1,71.0 54.4,71.0 62.8,52.6 71.1,71.0 79.5,71.0 88.1,46.0 96.4,44.2 104.7,64.2 113.1,49.9 121.4,38.2 130.0,61.1 138.4,58.6 147.0,29.7 155.0,24.9 163.4,51.4 171.4,53.8 180.0,22.4 188.4,25.7 196.7,41.6 205.1,28.4 213.7,36.7 222.0,29.4 230.3,28.4 238.7,37.9 247.0,56.2 255.6,59.7 264.2,24.9 272.3,39.3 280.4,48.2 289.2,25.9 297.9,21.6 306.2,17.0 314.8,24.6 323.7,20.0 332.3,24.3 340.6,23.0 349.2,37.1 357.3,24.4 365.9,27.4 374.5,17.5 383.1,24.1 391.4,20.2 399.5,19.0 408.4,33.8 416.7,22.0 425.3,21.9 433.9,21.6 442.3,31.3 450.4,21.0 459.0,13.0 467.3,13.0 475.9,25.8 484.5,15.8 492.6,14.1 501.2,13.0 509.8,26.8 518.1,15.0 526.5,18.3 534.8,13.0 543.1,26.5 551.5,22.8 560.1,18.4 568.7,13.0 577.0,27.5 585.4,21.6 593.7,22.1 602.0,24.1 610.4,38.8 618.7,23.3 627.3,18.8 635.7,25.1 644.0,33.8 652.3,36.6 660.7,44.8 669.3,27.9 677.9,29.3 686.2,26.7 694.6,49.6 703.2,40.0 711.8,71.0 711.8,128.0"/>
+<polyline class="series" points="37.8,62.6 46.1,71.0 54.4,71.0 62.8,52.6 71.1,71.0 79.5,71.0 88.1,46.0 96.4,44.2 104.7,64.2 113.1,49.9 121.4,38.2 130.0,61.1 138.4,58.6 147.0,29.7 155.0,24.9 163.4,51.4 171.4,53.8 180.0,22.4 188.4,25.7 196.7,41.6 205.1,28.4 213.7,36.7 222.0,29.4 230.3,28.4 238.7,37.9 247.0,56.2 255.6,59.7 264.2,24.9 272.3,39.3 280.4,48.2 289.2,25.9 297.9,21.6 306.2,17.0 314.8,24.6 323.7,20.0 332.3,24.3 340.6,23.0 349.2,37.1 357.3,24.4 365.9,27.4 374.5,17.5 383.1,24.1 391.4,20.2 399.5,19.0 408.4,33.8 416.7,22.0 425.3,21.9 433.9,21.6 442.3,31.3 450.4,21.0 459.0,13.0 467.3,13.0 475.9,25.8 484.5,15.8 492.6,14.1 501.2,13.0 509.8,26.8 518.1,15.0 526.5,18.3 534.8,13.0 543.1,26.5 551.5,22.8 560.1,18.4 568.7,13.0 577.0,27.5 585.4,21.6 593.7,22.1 602.0,24.1 610.4,38.8 618.7,23.3 627.3,18.8 635.7,25.1 644.0,33.8 652.3,36.6 660.7,44.8 669.3,27.9 677.9,29.3 686.2,26.7 694.6,49.6 703.2,40.0 711.8,71.0"/>
+</svg>
+  <img src="media/strip_country_cuts.jpg" alt="One picture for each shot, as wide as the shot is long" loading="lazy">
+  <h4>The sad song</h4>
+  <svg viewBox="0 0 720 150" role="img" aria-label="Energy of the sad song over the film, with the cuts">
+<line class="grid" x1="34" x2="712" y1="128.0" y2="128.0"/>
+<text class="tick" x="28" y="131.5" text-anchor="end">calm</text>
+<line class="grid" x1="34" x2="712" y1="70.0" y2="70.0"/>
+<line class="grid" x1="34" x2="712" y1="12.0" y2="12.0"/>
+<text class="tick" x="28" y="15.5" text-anchor="end">full</text>
+<text class="tick" x="34.0" y="144" text-anchor="middle">0 s</text>
+<text class="tick" x="151.7" y="144" text-anchor="middle">10 s</text>
+<text class="tick" x="269.4" y="144" text-anchor="middle">20 s</text>
+<text class="tick" x="387.1" y="144" text-anchor="middle">30 s</text>
+<text class="tick" x="504.8" y="144" text-anchor="middle">40 s</text>
+<text class="tick" x="622.5" y="144" text-anchor="middle">50 s</text>
+<line class="cut" x1="101.1" x2="101.1" y1="12" y2="128"><title>cut at 5.7 s</title></line>
+<line class="cut" x1="167.4" x2="167.4" y1="12" y2="128"><title>cut at 11.3 s</title></line>
+<line class="cut" x1="235.3" x2="235.3" y1="12" y2="128"><title>cut at 17.1 s</title></line>
+<line class="cut" x1="302.0" x2="302.0" y1="12" y2="128"><title>cut at 22.8 s</title></line>
+<line class="cut" x1="369.9" x2="369.9" y1="12" y2="128"><title>cut at 28.5 s</title></line>
+<line class="cut" x1="437.0" x2="437.0" y1="12" y2="128"><title>cut at 34.2 s</title></line>
+<line class="cut" x1="482.1" x2="482.1" y1="12" y2="128"><title>cut at 38.1 s</title></line>
+<line class="cut" x1="527.2" x2="527.2" y1="12" y2="128"><title>cut at 41.9 s</title></line>
+<line class="cut" x1="571.5" x2="571.5" y1="12" y2="128"><title>cut at 45.7 s</title></line>
+<line class="cut" x1="616.7" x2="616.7" y1="12" y2="128"><title>cut at 49.5 s</title></line>
+<line class="cut" x1="661.4" x2="661.4" y1="12" y2="128"><title>cut at 53.3 s</title></line>
+<polygon class="wash" points="34.8,128.0 34.8,128.0 40.0,128.0 45.2,128.0 50.7,128.0 55.9,128.0 61.6,123.2 67.1,108.7 72.8,100.5 78.6,102.6 83.7,97.5 89.5,91.2 95.2,84.7 101.0,84.3 106.4,87.5 112.2,84.7 117.9,88.9 123.6,97.8 129.1,106.4 134.6,112.7 140.0,120.9 145.5,122.8 151.3,113.6 157.0,102.4 162.2,96.2 167.4,97.1 172.8,90.9 178.6,82.4 184.3,76.8 190.3,86.1 196.1,88.2 201.5,91.1 207.3,97.0 212.8,106.7 218.2,113.8 223.7,119.0 229.4,122.1 235.4,122.1 241.2,112.6 246.4,103.8 251.6,96.9 257.3,98.4 263.3,92.5 269.1,86.5 274.5,85.2 280.0,85.2 285.2,81.8 290.6,83.9 296.1,85.7 301.9,96.9 307.6,108.6 313.3,117.9 319.1,121.0 325.1,119.4 330.6,106.3 336.3,107.5 342.0,95.9 347.5,96.9 353.2,93.3 358.7,85.0 364.2,84.6 369.9,86.9 375.4,88.8 381.1,96.6 386.6,104.1 392.3,114.4 398.1,124.5 403.8,128.0 409.3,122.0 414.7,92.2 420.5,96.6 425.9,88.9 431.7,88.6 437.1,83.0 442.9,81.1 448.4,74.2 453.8,70.0 459.6,70.0 465.3,71.5 471.0,70.6 476.5,76.6 482.0,79.9 487.7,86.9 493.4,91.1 498.9,99.2 504.4,80.0 510.1,88.1 515.9,87.6 521.3,85.7 527.1,79.2 532.5,79.7 538.3,70.6 543.7,70.0 549.2,70.0 554.9,74.9 560.7,80.1 566.2,88.3 571.6,86.7 577.4,92.7 583.1,94.1 588.6,97.3 594.0,85.8 599.8,91.0 605.5,87.5 611.2,86.1 616.7,78.1 622.2,75.1 627.6,70.5 633.4,70.0 638.9,70.0 644.6,70.0 650.3,73.1 655.8,77.7 661.5,81.0 667.0,85.3 672.7,86.9 678.2,93.2 683.7,83.5 689.4,88.6 695.2,88.9 700.6,89.4 706.4,112.2 711.8,128.0 711.8,128.0"/>
+<polyline class="series" points="34.8,128.0 40.0,128.0 45.2,128.0 50.7,128.0 55.9,128.0 61.6,123.2 67.1,108.7 72.8,100.5 78.6,102.6 83.7,97.5 89.5,91.2 95.2,84.7 101.0,84.3 106.4,87.5 112.2,84.7 117.9,88.9 123.6,97.8 129.1,106.4 134.6,112.7 140.0,120.9 145.5,122.8 151.3,113.6 157.0,102.4 162.2,96.2 167.4,97.1 172.8,90.9 178.6,82.4 184.3,76.8 190.3,86.1 196.1,88.2 201.5,91.1 207.3,97.0 212.8,106.7 218.2,113.8 223.7,119.0 229.4,122.1 235.4,122.1 241.2,112.6 246.4,103.8 251.6,96.9 257.3,98.4 263.3,92.5 269.1,86.5 274.5,85.2 280.0,85.2 285.2,81.8 290.6,83.9 296.1,85.7 301.9,96.9 307.6,108.6 313.3,117.9 319.1,121.0 325.1,119.4 330.6,106.3 336.3,107.5 342.0,95.9 347.5,96.9 353.2,93.3 358.7,85.0 364.2,84.6 369.9,86.9 375.4,88.8 381.1,96.6 386.6,104.1 392.3,114.4 398.1,124.5 403.8,128.0 409.3,122.0 414.7,92.2 420.5,96.6 425.9,88.9 431.7,88.6 437.1,83.0 442.9,81.1 448.4,74.2 453.8,70.0 459.6,70.0 465.3,71.5 471.0,70.6 476.5,76.6 482.0,79.9 487.7,86.9 493.4,91.1 498.9,99.2 504.4,80.0 510.1,88.1 515.9,87.6 521.3,85.7 527.1,79.2 532.5,79.7 538.3,70.6 543.7,70.0 549.2,70.0 554.9,74.9 560.7,80.1 566.2,88.3 571.6,86.7 577.4,92.7 583.1,94.1 588.6,97.3 594.0,85.8 599.8,91.0 605.5,87.5 611.2,86.1 616.7,78.1 622.2,75.1 627.6,70.5 633.4,70.0 638.9,70.0 644.6,70.0 650.3,73.1 655.8,77.7 661.5,81.0 667.0,85.3 672.7,86.9 678.2,93.2 683.7,83.5 689.4,88.6 695.2,88.9 700.6,89.4 706.4,112.2 711.8,128.0"/>
+</svg>
+  <img src="media/strip_sad_cuts.jpg" alt="One picture for each shot" loading="lazy">
+  <figcaption>The line is how energetic each beat sounds, each vertical mark is a cut, and below is one picture per shot, as wide as the shot is long. Each song is placed on the scale by its mood, low for a sad one and high for a happy one, and moves within its own range from there. Where the line is low the shots are long; where it rises they get shorter.</figcaption>
+</figure>
+
+<table class="rules">
+  <thead><tr><th>In the song</th><th>decides, in the film</th><th>Where the link comes from</th></tr></thead>
+  <tbody>
+  <tr><td>Bar lines</td><td>where every cut falls</td><td>Picture and music with aligned accents are rated as the best fit (Lipscomb 2005); cuts on accented beats are liked more (Lin et al. 2022)</td></tr>
+  <tr><td>Energy of a section</td><td>how long its shots are: the fullest part of a song is cut two to three times as fast as its calmest</td><td>Faster cutting raises viewers' arousal (Lang et al. 1999). The lengths themselves are our choice</td></tr>
+  <tr><td>Energy of a passage</td><td>how much the camera moves, how vivid the colours are</td><td>Moving pictures raise arousal (Detenber et al. 1998); saturation follows arousal (Valdez &amp; Mehrabian 1994)</td></tr>
+  <tr><td>Mood of the song</td><td>how light, and how yellow or blue, the footage is</td><td>People pair happier music with lighter, yellower colours, through the emotion both carry (Palmer et al. 2013)</td></tr>
+  <tr><td>Energy at a cut</td><td>how long the dissolve is, and how closely the two shots must match</td><td>Ours: reasoned, then measured</td></tr>
+  </tbody>
+</table>
+<p>"Light" and "moving" always mean light or moving <em>for this trip</em>: footage is compared by rank within the folder, so the studies only have to be right about the direction, not about any number. How much each rule counts against the others is fixed, the same for every song and every folder; we set those numbers by watching films, not from a study.</p>
+</section>
+
+<section id="learned">
+<h2>What we learned by checking</h2>
+<h3>Tempo does not make a song energetic</h3>
+<p>Our first formula for a song's energy was the obvious one: fast and loud means energetic. Instead of trusting it, we tested it on 1,802 pieces of music that listeners had rated for exactly this (the DEAM dataset). Tempo, as a beat tracker measures it, tells you almost nothing. How <em>bright</em> the sound is tells you a lot. The app now uses a formula fitted to those ratings, with tempo left out.</p>
+<figure class="chart">
+  <h4>How well each reading of a song follows listeners' ratings of its energy</h4>
+  <p class="sub">Correlation across 1,802 pieces, always on pieces the formula was not fitted on. 0 = no relation, 1 = perfect.</p>
+  <svg viewBox="0 0 720 162" role="img" aria-label="Correlation with listeners' energy ratings">
+<line class="grid" x1="290.0" x2="290.0" y1="4" y2="142"/>
+<text class="tick" x="290.0" y="156" text-anchor="middle">0</text>
+<line class="grid" x1="382.5" x2="382.5" y1="4" y2="142"/>
+<text class="tick" x="382.5" y="156" text-anchor="middle">0.25</text>
+<line class="grid" x1="475.0" x2="475.0" y1="4" y2="142"/>
+<text class="tick" x="475.0" y="156" text-anchor="middle">0.5</text>
+<line class="grid" x1="567.5" x2="567.5" y1="4" y2="142"/>
+<text class="tick" x="567.5" y="156" text-anchor="middle">0.75</text>
+<line class="grid" x1="660.0" x2="660.0" y1="4" y2="142"/>
+<text class="tick" x="660.0" y="156" text-anchor="middle">1</text>
+<text class="label" x="280" y="27.0" text-anchor="end">Tempo</text>
+<path class="bar" d="M290.0,14.0 h21.9 a4,4 0 0 1 4,4 v10 a4,4 0 0 1 -4,4 h-21.9 z"><title>Tempo: r = 0.07</title></path>
+<text class="value" x="323.9" y="27.0">0.07</text>
+<text class="label" x="280" y="61.0" text-anchor="end">Our first formula: half tempo, half loudness</text>
+<path class="bar" d="M290.0,48.0 h29.3 a4,4 0 0 1 4,4 v10 a4,4 0 0 1 -4,4 h-29.3 z"><title>Our first formula: half tempo, half loudness: r = 0.09</title></path>
+<text class="value" x="331.3" y="61.0">0.09</text>
+<text class="label" x="280" y="95.0" text-anchor="end">Loudness</text>
+<path class="bar" d="M290.0,82.0 h121.8 a4,4 0 0 1 4,4 v10 a4,4 0 0 1 -4,4 h-121.8 z"><title>Loudness: r = 0.34</title></path>
+<text class="value" x="423.8" y="95.0">0.34</text>
+<text class="label" x="280" y="129.0" text-anchor="end">Brightness of the sound (in the app)</text>
+<path class="bar" d="M290.0,116.0 h236.5 a4,4 0 0 1 4,4 v10 a4,4 0 0 1 -4,4 h-236.5 z"><title>Brightness of the sound (in the app): r = 0.65</title></path>
+<text class="value" x="538.5" y="129.0">0.65</text>
+</svg>
+  <details><summary>The numbers</summary><table><tr><th>Reading</th><th>r</th></tr><tr><td>Tempo</td><td>0.07</td></tr><tr><td>Our first formula: half tempo, half loudness</td><td>0.09</td></tr><tr><td>Loudness</td><td>0.34</td></tr><tr><td>Brightness of the sound (in the app)</td><td>0.65</td></tr></table></details>
+</figure>
+<h3>Major and minor do not tell happy from sad, at least not the way we detect them</h3>
+<p>Music theory says major is happy and minor is sad. Our key detection followed listeners' mood ratings with a correlation of 0.07. Brightness, again, did better (0.42), so the app reads mood from that and lets you overrule it with a slider. It is a loose guide and we say so in the app.</p>
+<h3>A beat tracker can count twice as fast as you do</h3>
+<p>The lively song above is counted by most people at about 82 beats a minute. The beat tracker read 161. For the song's energy that makes no difference, but for cutting it does: four of the tracker's beats are then half a bar, and a cut can land in the middle of one. The sound has the answer in it. The bass falls on the beats people count, and in this song it is 1.4 times as strong on every other beat the tracker found. So when a reading is fast, the app keeps only the beats that carry the bass.</p>
+<h3>Other things that did not survive</h3>
+<ul>
+  <li><b>A new picture for every new part of the song.</b> Forcing a contrast at each verse and chorus made a third of all cuts join shots that had nothing to do with each other.</li>
+  <li><b>Spotting clips filmed through the windscreen by their motion.</b> Two hand-made detectors failed on the six clips we knew about. A recognition model (CLIP) found all six, and a seventh we had missed. But it is only right when it is sure, so the app <em>offers</em> to leave such clips out and never does it by itself.</li>
+  <li><b>Our two test songs.</b> When we finally ran 126 other songs, six of them silently ignored their own energy: their first beat fell on the very first instant of the recording, and one value went missing. Two songs would never have shown that.</li>
+</ul>
+</section>
+
+<section>
+<h2>Does it do what it says?</h2>
+<p>We edited the same trip to 39 songs the app had never seen and measured what it chose. Each dot is one song.</p>
+<figure class="chart two">
+  <div><h4>Sadder songs get darker footage</h4><svg viewBox="0 0 350 260" role="img" aria-label="lightness of the chosen footage against mood read from the song (0 sad, 1 happy), one dot per song">
+<line class="grid" x1="52.0" x2="52.0" y1="12" y2="220"/>
+<text class="tick" x="52.0" y="234" text-anchor="middle">0</text>
+<line class="grid" x1="123.0" x2="123.0" y1="12" y2="220"/>
+<text class="tick" x="123.0" y="234" text-anchor="middle">0.25</text>
+<line class="grid" x1="194.0" x2="194.0" y1="12" y2="220"/>
+<text class="tick" x="194.0" y="234" text-anchor="middle">0.5</text>
+<line class="grid" x1="265.0" x2="265.0" y1="12" y2="220"/>
+<text class="tick" x="265.0" y="234" text-anchor="middle">0.75</text>
+<line class="grid" x1="336.0" x2="336.0" y1="12" y2="220"/>
+<text class="tick" x="336.0" y="234" text-anchor="middle">1</text>
+<line class="grid" x1="52" x2="336" y1="220.0" y2="220.0"/>
+<text class="tick" x="46" y="223.5" text-anchor="end">0.36</text>
+<line class="grid" x1="52" x2="336" y1="168.0" y2="168.0"/>
+<text class="tick" x="46" y="171.5" text-anchor="end">0.40</text>
+<line class="grid" x1="52" x2="336" y1="116.0" y2="116.0"/>
+<text class="tick" x="46" y="119.5" text-anchor="end">0.44</text>
+<line class="grid" x1="52" x2="336" y1="64.0" y2="64.0"/>
+<text class="tick" x="46" y="67.5" text-anchor="end">0.48</text>
+<line class="grid" x1="52" x2="336" y1="12.0" y2="12.0"/>
+<text class="tick" x="46" y="15.5" text-anchor="end">0.52</text>
+<text class="axis" x="194" y="254" text-anchor="middle">mood read from the song (0 sad, 1 happy)</text>
+<text class="axis" transform="translate(12 116) rotate(-90)" text-anchor="middle">lightness of the chosen footage</text>
+<circle class="dot" cx="273.2" cy="45.8" r="4.5"><title>song 12: mood read from the song (0 sad, 1 happy) 0.78, lightness of the chosen footage 0.49</title></circle>
+<circle class="dot" cx="193.1" cy="95.2" r="4.5"><title>song 90: mood read from the song (0 sad, 1 happy) 0.50, lightness of the chosen footage 0.46</title></circle>
+<circle class="dot" cx="205.4" cy="88.7" r="4.5"><title>song 157: mood read from the song (0 sad, 1 happy) 0.54, lightness of the chosen footage 0.46</title></circle>
+<circle class="dot" cx="68.8" cy="157.6" r="4.5"><title>song 220: mood read from the song (0 sad, 1 happy) 0.06, lightness of the chosen footage 0.41</title></circle>
+<circle class="dot" cx="129.0" cy="161.5" r="4.5"><title>song 297: mood read from the song (0 sad, 1 happy) 0.27, lightness of the chosen footage 0.41</title></circle>
+<circle class="dot" cx="133.8" cy="135.5" r="4.5"><title>song 360: mood read from the song (0 sad, 1 happy) 0.29, lightness of the chosen footage 0.42</title></circle>
+<circle class="dot" cx="52.0" cy="157.6" r="4.5"><title>song 444: mood read from the song (0 sad, 1 happy) 0.00, lightness of the chosen footage 0.41</title></circle>
+<circle class="dot" cx="194.9" cy="99.1" r="4.5"><title>song 522: mood read from the song (0 sad, 1 happy) 0.50, lightness of the chosen footage 0.45</title></circle>
+<circle class="dot" cx="274.9" cy="60.1" r="4.5"><title>song 632: mood read from the song (0 sad, 1 happy) 0.79, lightness of the chosen footage 0.48</title></circle>
+<circle class="dot" cx="205.6" cy="78.3" r="4.5"><title>song 707: mood read from the song (0 sad, 1 happy) 0.54, lightness of the chosen footage 0.47</title></circle>
+<circle class="dot" cx="201.7" cy="88.7" r="4.5"><title>song 789: mood read from the song (0 sad, 1 happy) 0.53, lightness of the chosen footage 0.46</title></circle>
+<circle class="dot" cx="325.5" cy="60.1" r="4.5"><title>song 876: mood read from the song (0 sad, 1 happy) 0.96, lightness of the chosen footage 0.48</title></circle>
+<circle class="dot" cx="282.6" cy="66.6" r="4.5"><title>song 980: mood read from the song (0 sad, 1 happy) 0.81, lightness of the chosen footage 0.48</title></circle>
+<circle class="dot" cx="294.0" cy="56.2" r="4.5"><title>song 1044: mood read from the song (0 sad, 1 happy) 0.85, lightness of the chosen footage 0.49</title></circle>
+<circle class="dot" cx="259.9" cy="66.6" r="4.5"><title>song 1104: mood read from the song (0 sad, 1 happy) 0.73, lightness of the chosen footage 0.48</title></circle>
+<circle class="dot" cx="52.0" cy="155.0" r="4.5"><title>song 1164: mood read from the song (0 sad, 1 happy) 0.00, lightness of the chosen footage 0.41</title></circle>
+<circle class="dot" cx="301.9" cy="87.4" r="4.5"><title>song 1224: mood read from the song (0 sad, 1 happy) 0.88, lightness of the chosen footage 0.46</title></circle>
+<circle class="dot" cx="300.8" cy="74.4" r="4.5"><title>song 1284: mood read from the song (0 sad, 1 happy) 0.88, lightness of the chosen footage 0.47</title></circle>
+<circle class="dot" cx="172.7" cy="86.1" r="4.5"><title>song 1344: mood read from the song (0 sad, 1 happy) 0.42, lightness of the chosen footage 0.46</title></circle>
+<circle class="dot" cx="185.8" cy="116.0" r="4.5"><title>song 1404: mood read from the song (0 sad, 1 happy) 0.47, lightness of the chosen footage 0.44</title></circle>
+<circle class="dot" cx="278.3" cy="67.9" r="4.5"><title>song 1464: mood read from the song (0 sad, 1 happy) 0.80, lightness of the chosen footage 0.48</title></circle>
+<circle class="dot" cx="189.5" cy="110.8" r="4.5"><title>song 1524: mood read from the song (0 sad, 1 happy) 0.48, lightness of the chosen footage 0.44</title></circle>
+<circle class="dot" cx="293.7" cy="66.6" r="4.5"><title>song 1584: mood read from the song (0 sad, 1 happy) 0.85, lightness of the chosen footage 0.48</title></circle>
+<circle class="dot" cx="271.0" cy="99.1" r="4.5"><title>song 1644: mood read from the song (0 sad, 1 happy) 0.77, lightness of the chosen footage 0.45</title></circle>
+<circle class="dot" cx="276.4" cy="77.0" r="4.5"><title>song 1704: mood read from the song (0 sad, 1 happy) 0.79, lightness of the chosen footage 0.47</title></circle>
+<circle class="dot" cx="163.3" cy="132.9" r="4.5"><title>song 1764: mood read from the song (0 sad, 1 happy) 0.39, lightness of the chosen footage 0.43</title></circle>
+<circle class="dot" cx="152.3" cy="88.7" r="4.5"><title>song 1824: mood read from the song (0 sad, 1 happy) 0.35, lightness of the chosen footage 0.46</title></circle>
+<circle class="dot" cx="312.4" cy="99.1" r="4.5"><title>song 1884: mood read from the song (0 sad, 1 happy) 0.92, lightness of the chosen footage 0.45</title></circle>
+<circle class="dot" cx="205.9" cy="100.4" r="4.5"><title>song 1944: mood read from the song (0 sad, 1 happy) 0.54, lightness of the chosen footage 0.45</title></circle>
+<circle class="dot" cx="282.0" cy="79.6" r="4.5"><title>song 2002: mood read from the song (0 sad, 1 happy) 0.81, lightness of the chosen footage 0.47</title></circle>
+<circle class="dot" cx="228.4" cy="93.9" r="4.5"><title>song 2008: mood read from the song (0 sad, 1 happy) 0.62, lightness of the chosen footage 0.46</title></circle>
+<circle class="dot" cx="297.4" cy="67.9" r="4.5"><title>song 2014: mood read from the song (0 sad, 1 happy) 0.86, lightness of the chosen footage 0.48</title></circle>
+<circle class="dot" cx="217.0" cy="66.6" r="4.5"><title>song 2020: mood read from the song (0 sad, 1 happy) 0.58, lightness of the chosen footage 0.48</title></circle>
+<circle class="dot" cx="213.6" cy="86.1" r="4.5"><title>song 2026: mood read from the song (0 sad, 1 happy) 0.57, lightness of the chosen footage 0.46</title></circle>
+<circle class="dot" cx="199.1" cy="83.5" r="4.5"><title>song 2032: mood read from the song (0 sad, 1 happy) 0.52, lightness of the chosen footage 0.47</title></circle>
+<circle class="dot" cx="123.0" cy="134.2" r="4.5"><title>song 2038: mood read from the song (0 sad, 1 happy) 0.25, lightness of the chosen footage 0.43</title></circle>
+<circle class="dot" cx="108.5" cy="135.5" r="4.5"><title>song 2044: mood read from the song (0 sad, 1 happy) 0.20, lightness of the chosen footage 0.42</title></circle>
+<circle class="dot" cx="85.2" cy="132.9" r="4.5"><title>song 2050: mood read from the song (0 sad, 1 happy) 0.12, lightness of the chosen footage 0.43</title></circle>
+<circle class="dot" cx="186.6" cy="104.3" r="4.5"><title>song 2056: mood read from the song (0 sad, 1 happy) 0.47, lightness of the chosen footage 0.45</title></circle>
+</svg><p class="sub">r = +0.86</p></div>
+  <div><h4>Energetic songs get a moving camera</h4><svg viewBox="0 0 350 260" role="img" aria-label="camera motion of the chosen footage against energy of the song (0 calm, 1 full), one dot per song">
+<line class="grid" x1="52.0" x2="52.0" y1="12" y2="220"/>
+<text class="tick" x="52.0" y="234" text-anchor="middle">0</text>
+<line class="grid" x1="123.0" x2="123.0" y1="12" y2="220"/>
+<text class="tick" x="123.0" y="234" text-anchor="middle">0.25</text>
+<line class="grid" x1="194.0" x2="194.0" y1="12" y2="220"/>
+<text class="tick" x="194.0" y="234" text-anchor="middle">0.5</text>
+<line class="grid" x1="265.0" x2="265.0" y1="12" y2="220"/>
+<text class="tick" x="265.0" y="234" text-anchor="middle">0.75</text>
+<line class="grid" x1="336.0" x2="336.0" y1="12" y2="220"/>
+<text class="tick" x="336.0" y="234" text-anchor="middle">1</text>
+<line class="grid" x1="52" x2="336" y1="220.0" y2="220.0"/>
+<text class="tick" x="46" y="223.5" text-anchor="end">0.000</text>
+<line class="grid" x1="52" x2="336" y1="168.0" y2="168.0"/>
+<text class="tick" x="46" y="171.5" text-anchor="end">0.030</text>
+<line class="grid" x1="52" x2="336" y1="116.0" y2="116.0"/>
+<text class="tick" x="46" y="119.5" text-anchor="end">0.060</text>
+<line class="grid" x1="52" x2="336" y1="64.0" y2="64.0"/>
+<text class="tick" x="46" y="67.5" text-anchor="end">0.090</text>
+<line class="grid" x1="52" x2="336" y1="12.0" y2="12.0"/>
+<text class="tick" x="46" y="15.5" text-anchor="end">0.120</text>
+<text class="axis" x="194" y="254" text-anchor="middle">energy of the song (0 calm, 1 full)</text>
+<text class="axis" transform="translate(12 116) rotate(-90)" text-anchor="middle">camera motion of the chosen footage</text>
+<circle class="dot" cx="273.5" cy="18.9" r="4.5"><title>song 12: energy of the song (0 calm, 1 full) 0.78, camera motion of the chosen footage 0.116</title></circle>
+<circle class="dot" cx="188.3" cy="86.5" r="4.5"><title>song 90: energy of the song (0 calm, 1 full) 0.48, camera motion of the chosen footage 0.077</title></circle>
+<circle class="dot" cx="229.5" cy="100.4" r="4.5"><title>song 157: energy of the song (0 calm, 1 full) 0.62, camera motion of the chosen footage 0.069</title></circle>
+<circle class="dot" cx="137.2" cy="154.1" r="4.5"><title>song 220: energy of the song (0 calm, 1 full) 0.30, camera motion of the chosen footage 0.038</title></circle>
+<circle class="dot" cx="118.7" cy="173.2" r="4.5"><title>song 297: energy of the song (0 calm, 1 full) 0.23, camera motion of the chosen footage 0.027</title></circle>
+<circle class="dot" cx="148.6" cy="148.9" r="4.5"><title>song 360: energy of the song (0 calm, 1 full) 0.34, camera motion of the chosen footage 0.041</title></circle>
+<circle class="dot" cx="88.9" cy="194.0" r="4.5"><title>song 444: energy of the song (0 calm, 1 full) 0.13, camera motion of the chosen footage 0.015</title></circle>
+<circle class="dot" cx="216.7" cy="117.7" r="4.5"><title>song 522: energy of the song (0 calm, 1 full) 0.58, camera motion of the chosen footage 0.059</title></circle>
+<circle class="dot" cx="255.1" cy="62.3" r="4.5"><title>song 632: energy of the song (0 calm, 1 full) 0.71, camera motion of the chosen footage 0.091</title></circle>
+<circle class="dot" cx="213.9" cy="100.4" r="4.5"><title>song 707: energy of the song (0 calm, 1 full) 0.57, camera motion of the chosen footage 0.069</title></circle>
+<circle class="dot" cx="192.6" cy="129.9" r="4.5"><title>song 789: energy of the song (0 calm, 1 full) 0.49, camera motion of the chosen footage 0.052</title></circle>
+<circle class="dot" cx="272.1" cy="13.7" r="4.5"><title>song 876: energy of the song (0 calm, 1 full) 0.78, camera motion of the chosen footage 0.119</title></circle>
+<circle class="dot" cx="265.0" cy="70.9" r="4.5"><title>song 980: energy of the song (0 calm, 1 full) 0.75, camera motion of the chosen footage 0.086</title></circle>
+<circle class="dot" cx="276.4" cy="96.9" r="4.5"><title>song 1044: energy of the song (0 calm, 1 full) 0.79, camera motion of the chosen footage 0.071</title></circle>
+<circle class="dot" cx="280.6" cy="72.7" r="4.5"><title>song 1104: energy of the song (0 calm, 1 full) 0.80, camera motion of the chosen footage 0.085</title></circle>
+<circle class="dot" cx="115.9" cy="148.9" r="4.5"><title>song 1164: energy of the song (0 calm, 1 full) 0.23, camera motion of the chosen footage 0.041</title></circle>
+<circle class="dot" cx="289.1" cy="70.9" r="4.5"><title>song 1224: energy of the song (0 calm, 1 full) 0.83, camera motion of the chosen footage 0.086</title></circle>
+<circle class="dot" cx="290.6" cy="46.7" r="4.5"><title>song 1284: energy of the song (0 calm, 1 full) 0.84, camera motion of the chosen footage 0.100</title></circle>
+<circle class="dot" cx="184.1" cy="133.3" r="4.5"><title>song 1344: energy of the song (0 calm, 1 full) 0.46, camera motion of the chosen footage 0.050</title></circle>
+<circle class="dot" cx="188.3" cy="133.3" r="4.5"><title>song 1404: energy of the song (0 calm, 1 full) 0.48, camera motion of the chosen footage 0.050</title></circle>
+<circle class="dot" cx="274.9" cy="51.9" r="4.5"><title>song 1464: energy of the song (0 calm, 1 full) 0.78, camera motion of the chosen footage 0.097</title></circle>
+<circle class="dot" cx="216.7" cy="88.3" r="4.5"><title>song 1524: energy of the song (0 calm, 1 full) 0.58, camera motion of the chosen footage 0.076</title></circle>
+<circle class="dot" cx="293.4" cy="79.6" r="4.5"><title>song 1584: energy of the song (0 calm, 1 full) 0.85, camera motion of the chosen footage 0.081</title></circle>
+<circle class="dot" cx="267.8" cy="39.7" r="4.5"><title>song 1644: energy of the song (0 calm, 1 full) 0.76, camera motion of the chosen footage 0.104</title></circle>
+<circle class="dot" cx="266.4" cy="84.8" r="4.5"><title>song 1704: energy of the song (0 calm, 1 full) 0.76, camera motion of the chosen footage 0.078</title></circle>
+<circle class="dot" cx="162.8" cy="142.0" r="4.5"><title>song 1764: energy of the song (0 calm, 1 full) 0.39, camera motion of the chosen footage 0.045</title></circle>
+<circle class="dot" cx="154.2" cy="145.5" r="4.5"><title>song 1824: energy of the song (0 calm, 1 full) 0.36, camera motion of the chosen footage 0.043</title></circle>
+<circle class="dot" cx="269.3" cy="102.1" r="4.5"><title>song 1884: energy of the song (0 calm, 1 full) 0.77, camera motion of the chosen footage 0.068</title></circle>
+<circle class="dot" cx="206.8" cy="86.5" r="4.5"><title>song 1944: energy of the song (0 calm, 1 full) 0.55, camera motion of the chosen footage 0.077</title></circle>
+<circle class="dot" cx="276.4" cy="84.8" r="4.5"><title>song 2002: energy of the song (0 calm, 1 full) 0.79, camera motion of the chosen footage 0.078</title></circle>
+<circle class="dot" cx="219.6" cy="114.3" r="4.5"><title>song 2008: energy of the song (0 calm, 1 full) 0.59, camera motion of the chosen footage 0.061</title></circle>
+<circle class="dot" cx="269.3" cy="83.1" r="4.5"><title>song 2014: energy of the song (0 calm, 1 full) 0.77, camera motion of the chosen footage 0.079</title></circle>
+<circle class="dot" cx="236.6" cy="124.7" r="4.5"><title>song 2020: energy of the song (0 calm, 1 full) 0.65, camera motion of the chosen footage 0.055</title></circle>
+<circle class="dot" cx="201.1" cy="96.9" r="4.5"><title>song 2026: energy of the song (0 calm, 1 full) 0.52, camera motion of the chosen footage 0.071</title></circle>
+<circle class="dot" cx="208.2" cy="129.9" r="4.5"><title>song 2032: energy of the song (0 calm, 1 full) 0.55, camera motion of the chosen footage 0.052</title></circle>
+<circle class="dot" cx="120.2" cy="174.9" r="4.5"><title>song 2038: energy of the song (0 calm, 1 full) 0.24, camera motion of the chosen footage 0.026</title></circle>
+<circle class="dot" cx="118.7" cy="176.7" r="4.5"><title>song 2044: energy of the song (0 calm, 1 full) 0.23, camera motion of the chosen footage 0.025</title></circle>
+<circle class="dot" cx="135.8" cy="147.2" r="4.5"><title>song 2050: energy of the song (0 calm, 1 full) 0.30, camera motion of the chosen footage 0.042</title></circle>
+<circle class="dot" cx="192.6" cy="124.7" r="4.5"><title>song 2056: energy of the song (0 calm, 1 full) 0.49, camera motion of the chosen footage 0.055</title></circle>
+</svg><p class="sub">r = +0.88</p></div>
+  <details><summary>The numbers</summary><table><tr><th>Song (DEAM id)</th><th>Mood</th><th>Lightness</th><th>Energy</th><th>Camera motion</th><th>Shots</th></tr><tr><td>444</td><td>0.00</td><td>0.41</td><td>0.13</td><td>0.015</td><td>8</td></tr><tr><td>1164</td><td>0.00</td><td>0.41</td><td>0.23</td><td>0.041</td><td>9</td></tr><tr><td>220</td><td>0.06</td><td>0.41</td><td>0.30</td><td>0.038</td><td>10</td></tr><tr><td>2050</td><td>0.12</td><td>0.43</td><td>0.30</td><td>0.042</td><td>11</td></tr><tr><td>2044</td><td>0.20</td><td>0.42</td><td>0.23</td><td>0.025</td><td>13</td></tr><tr><td>2038</td><td>0.25</td><td>0.43</td><td>0.24</td><td>0.026</td><td>11</td></tr><tr><td>297</td><td>0.27</td><td>0.41</td><td>0.23</td><td>0.027</td><td>9</td></tr><tr><td>360</td><td>0.29</td><td>0.42</td><td>0.34</td><td>0.041</td><td>10</td></tr><tr><td>1824</td><td>0.35</td><td>0.46</td><td>0.36</td><td>0.043</td><td>11</td></tr><tr><td>1764</td><td>0.39</td><td>0.43</td><td>0.39</td><td>0.045</td><td>11</td></tr><tr><td>1344</td><td>0.42</td><td>0.46</td><td>0.46</td><td>0.050</td><td>11</td></tr><tr><td>1404</td><td>0.47</td><td>0.44</td><td>0.48</td><td>0.050</td><td>10</td></tr><tr><td>2056</td><td>0.47</td><td>0.45</td><td>0.49</td><td>0.055</td><td>12</td></tr><tr><td>1524</td><td>0.48</td><td>0.44</td><td>0.58</td><td>0.076</td><td>14</td></tr><tr><td>90</td><td>0.50</td><td>0.46</td><td>0.48</td><td>0.077</td><td>10</td></tr><tr><td>522</td><td>0.50</td><td>0.45</td><td>0.58</td><td>0.059</td><td>12</td></tr><tr><td>2032</td><td>0.52</td><td>0.47</td><td>0.55</td><td>0.052</td><td>17</td></tr><tr><td>789</td><td>0.53</td><td>0.46</td><td>0.49</td><td>0.052</td><td>11</td></tr><tr><td>157</td><td>0.54</td><td>0.46</td><td>0.62</td><td>0.069</td><td>11</td></tr><tr><td>707</td><td>0.54</td><td>0.47</td><td>0.57</td><td>0.069</td><td>11</td></tr><tr><td>1944</td><td>0.54</td><td>0.45</td><td>0.55</td><td>0.077</td><td>12</td></tr><tr><td>2026</td><td>0.57</td><td>0.46</td><td>0.52</td><td>0.071</td><td>13</td></tr><tr><td>2020</td><td>0.58</td><td>0.48</td><td>0.65</td><td>0.055</td><td>14</td></tr><tr><td>2008</td><td>0.62</td><td>0.46</td><td>0.59</td><td>0.061</td><td>18</td></tr><tr><td>1104</td><td>0.73</td><td>0.48</td><td>0.80</td><td>0.085</td><td>18</td></tr><tr><td>1644</td><td>0.77</td><td>0.45</td><td>0.76</td><td>0.104</td><td>14</td></tr><tr><td>12</td><td>0.78</td><td>0.49</td><td>0.78</td><td>0.116</td><td>12</td></tr><tr><td>632</td><td>0.79</td><td>0.48</td><td>0.71</td><td>0.091</td><td>18</td></tr><tr><td>1704</td><td>0.79</td><td>0.47</td><td>0.76</td><td>0.078</td><td>20</td></tr><tr><td>1464</td><td>0.80</td><td>0.48</td><td>0.78</td><td>0.097</td><td>16</td></tr><tr><td>2002</td><td>0.81</td><td>0.47</td><td>0.79</td><td>0.078</td><td>22</td></tr><tr><td>980</td><td>0.81</td><td>0.48</td><td>0.75</td><td>0.086</td><td>15</td></tr><tr><td>1584</td><td>0.85</td><td>0.48</td><td>0.85</td><td>0.081</td><td>15</td></tr><tr><td>1044</td><td>0.85</td><td>0.49</td><td>0.79</td><td>0.071</td><td>13</td></tr><tr><td>2014</td><td>0.86</td><td>0.48</td><td>0.77</td><td>0.079</td><td>22</td></tr><tr><td>1284</td><td>0.88</td><td>0.47</td><td>0.84</td><td>0.100</td><td>14</td></tr><tr><td>1224</td><td>0.88</td><td>0.46</td><td>0.83</td><td>0.086</td><td>17</td></tr><tr><td>1884</td><td>0.92</td><td>0.45</td><td>0.77</td><td>0.068</td><td>11</td></tr><tr><td>876</td><td>0.96</td><td>0.48</td><td>0.78</td><td>0.119</td><td>12</td></tr></table></details>
+</figure>
+<table class="rules">
+  <thead><tr><th>Within one song, in how many of the 39…</th><th>Cuts</th><th>Slow dissolves</th></tr></thead>
+  <tbody>
+  <tr><td>do the energetic parts get more camera motion?</td><td>36</td><td>34</td></tr>
+  <tr><td>does the pace follow the music? (shorter shots with cuts, shorter dissolves with dissolves)</td><td>29</td><td>35</td></tr>
+  </tbody>
+</table>
+<p>Of the 78 edits (each song with cuts and with dissolves), 78 came out at full length, with shots from all five days, in the order of the trip. In the finished films the cuts lie a median 10 to 12 thousandths of a second from a beat of the film's own sound track.</p>
+<p>With dissolves the pace of the music shows in how long each dissolve lasts, not in how long each shot is: hand-held clips are short, and a shot that gives part of itself to a dissolve on each side has little length left to vary.</p>
+<h3>A piece that builds</h3>
+<p>The two songs above change only a little over a minute. To see the pace follow the music, we set the trip to the whole of Grieg's <i>In the Hall of the Mountain King</i>, which starts as a whisper and ends in a frenzy: a shot lasts 5.9 seconds on average in the quiet third of the piece and 2.8 in the loudest third (35 shots in 2.6 minutes).</p>
+<h3>Other videos</h3>
+<p>We also ran it on footage that is not ours: public walking-tour videos of nine cities, once cut into 45 clips of fifteen seconds and once as four unbroken takes of a minute and a half each. All four films we made came out at full length. The lively song again got the moving footage (two to three times the camera motion of the sad one) and the faster cuts. From the long takes each video supplies several shots, never the same footage twice. And with clips this long, slow dissolves follow the music in shot length as well: in both dissolve films the energetic parts got the shorter shots.</p>
+<p class="honest"><b>What this does and does not show.</b> These are the app's measurements of its own choices. They show that it follows its rules on songs and videos it was not built around. Whether a viewer <em>feels</em> the match is a different question; the next section has a first, small answer.</p>
+</section>
+
+<section>
+<h2>What viewers said</h2>
+<p>Before the presentation we asked ten people outside the team to watch three one-minute films of the trip, all cut to the same lively song, labelled only A, B and C. One was made by an earlier version of beatcut (cuts only, without the recognition model), one by the same version with its match cuts switched off, and one with random clips on the same beats. Each viewer rated every film on four statements from 1 to 5 and then ranked the three.</p>
+<table class="rules">
+  <thead><tr><th>Ten viewers</th><th>beatcut</th><th>Without match cuts</th><th>Random clips</th></tr></thead>
+  <tbody>
+  <tr><td>ranked it first</td><td>5</td><td>3</td><td>2</td></tr>
+  <tr><td>ranked it first or second</td><td>9</td><td>7</td><td>4</td></tr>
+  <tr><td>ranked it last</td><td>1</td><td>3</td><td>6</td></tr>
+  <tr><td>mean rank (1 = best)</td><td>1.6</td><td>2.0</td><td>2.4</td></tr>
+  </tbody>
+</table>
+<p>The same three films measured with the app's own numbers point the same way. Against six random edits, the earlier version kept every cut in the order of the trip (random: half of them), showed no tilted or repeated shot (random: two to three per film), and broke the camera motion at the cuts much less (0.38 on a scale where 0 means the motion carries on and 2 that it reverses; random 0.56 &plusmn; 0.07). With match cuts switched off it was back at random level (0.59), so that part of the gain comes from the match cuts and not from keeping the order.</p>
+<p class="honest"><b>What this does and does not show.</b> Ten viewers are too few for the ranking to be significant (Friedman test, <i>p</i> = 0.20), two of them gave every film full marks, and some are friends and family. On the single statements the version without match cuts even scored slightly higher for fitting the music and overall. The films were made by an earlier version of the app; the current one chooses shots by other rules. We read the result as consistent with the measurements, not as proof, and a larger test with the current app is the first thing on our list.</p>
+</section>
+
+<section>
+<h2>What comes next</h2>
+<ul>
+  <li><b>Ask more viewers, with the current app.</b> Show the same trip cut by the app, cut at random, and cut off the beat, to many more people, and see which they prefer and whether they notice why.</li>
+  <li><b>A faster AI blend.</b> It needs about 7 GB of free memory and a minute per transition today. A smaller model would make it as quick as the other two styles.</li>
+  <li><b>More trips.</b> Everything here was tuned on one road trip. The city walks show it carries over; other people's holidays will show how far.</li>
+</ul>
+</section>
+
+<section>
+<h2>How we got here</h2>
+<p>The project started somewhere else. The course suggested "video and audio synchronisation, think Fantasia", and our first version was a walk through European cities, using public walking-tour videos, in which the music decided which street you were on. The hard part was changing city without it feeling like a change of scene. Cuts, crossfades and moving seams all failed that test, which is what led to repainting the in-between frames with a diffusion model.</p>
+<p>In early December we moved to our own footage: a road trip one of us had just filmed. A film of your own trip is something people actually want, and the trip's order gave the problem a shape. We rebuilt the system as one app with three styles, replaced the hand-set rules with ones we could defend, and kept the diffusion transition as the third style, small enough to run on a laptop.</p>
+<p>Following the course's encouragement, most of the code was written with AI coding agents, over many sessions and versions. The decisions were ours: the two pivots, which links between music and picture to trust, the checks against listeners' ratings and other songs, tuning the weights by watching the films, and the viewer survey.</p>
+</section>
+
+<section class="sources">
+<h2>What we built on</h2>
+<p>The full list, with the evidence for every rule and the rules we dropped, is in <a href="https://github.com/altenb-d/beatcut/blob/app/docs/matching_rules.md">the rules document</a>.</p>
+<ul>
+  <li><b>Earlier systems.</b> Foote, Cooper &amp; Girgensohn 2002, Creating music videos using automatic media analysis, ACM Multimedia. Liao, Yu, Gong &amp; Cheng 2015, audeosynth: music-driven video montage, ACM TOG 34(4).</li>
+  <li><b>Listening.</b> Ellis 2007, Beat tracking by dynamic programming. Davies &amp; Plumbley 2006, downbeat extraction. Foote 2000, audio novelty. Aljanaki, Yang &amp; Soleymani 2017, the DEAM dataset, PLoS ONE 12(3).</li>
+  <li><b>Sound and picture.</b> Palmer, Schloss, Xu &amp; Prado-León 2013, Music-color associations are mediated by emotion, PNAS. Valdez &amp; Mehrabian 1994, Effects of color on emotions. Lang et al. 1999 and Detenber et al. 1998, on cutting pace, motion and arousal. Lipscomb 2005 and Lin et al. 2022, on cuts and musical accents.</li>
+  <li><b>Watching.</b> Farnebäck 2003, optical flow. Fischler &amp; Bolles 1981, RANSAC. Hasler &amp; Süsstrunk 2003, colourfulness. Radford et al. 2021, CLIP.</li>
+  <li><b>AI blend.</b> Meng et al. 2022, SDEdit. Sauer et al. 2024, adversarial diffusion distillation (SD-Turbo). Khachatryan et al. 2023, Text2Video-Zero. Yang, Zhou, Liu &amp; Loy 2023, Rerender A Video.</li>
+</ul>
+<p class="small">Songs: [TEAM: name the two songs and their rights]. Footage: our own.</p>
+</section>
+</main>
+</body>
+</html>
