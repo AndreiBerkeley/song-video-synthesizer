@@ -79,3 +79,11 @@ main { padding-bottom: 90px; }
   .pair, .styles, .chart.two { grid-template-columns: 1fr; }
   .rules td:first-child { white-space: normal; }
 }
+
+/* Try it yourself */
+pre, code { font: 13.5px/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+pre { margin: 8px 0 10px; padding: 11px 14px; overflow-x: auto; background: var(--surface-1); border: 1px solid var(--line); border-radius: 8px; }
+code { padding: 1px 5px; background: var(--surface-1); border-radius: 4px; }
+.get { display: flex; flex-wrap: wrap; align-items: center; gap: 18px; margin: 20px 0 22px; }
+.button { display: inline-block; padding: 10px 20px; border-radius: 8px; background: var(--accent); color: #1a1408; font-weight: 600; text-decoration: none; }
+.button:hover { filter: brightness(1.08); }
