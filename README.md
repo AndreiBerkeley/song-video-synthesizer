@@ -116,7 +116,7 @@ clone with an empty cache: the three films came out shot for shot the same, and 
 for frame, in under four minutes (most of it the app studying the 182 clips once).
 
 ```bash
-git clone -b app https://github.com/altenb-d/beatcut.git && cd beatcut
+git clone https://github.com/AndreiBerkeley/song-video-synthesizer.git && cd song-video-synthesizer
 python3.12 -m venv .venv && .venv/bin/pip install -r requirements-exact.txt   # the exact versions we used
 .venv/bin/python tools/get_models.py                                          # the recognition model, 600 MB, once
 .venv/bin/python run.py                                                       # leave it running; open http://127.0.0.1:7860

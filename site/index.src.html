@@ -12,7 +12,7 @@
   <p class="course">CS180 · Intro to Computer Vision and Computational Photography · Fall 2026 · Final project</p>
   <h1>beatcut</h1>
   <p class="lede">Give it the videos from your trip and a song.<br>It gives back a film, cut to that song.</p>
-  <p class="team">Aarav, Andrei, Benedict, Dominik · <a href="https://github.com/altenb-d/beatcut/tree/app">code</a></p>
+  <p class="team">Aarav, Andrei, Benedict, Dominik · <a href="https://github.com/AndreiBerkeley/song-video-synthesizer">code</a></p>
 </header>
 
 <main>
@@ -163,6 +163,24 @@
 </ul>
 </section>
 
+<section id="try">
+<h2>Try it yourself</h2>
+<p>The app is free to download and runs on your own computer, on macOS or Windows. Your videos stay where they are: nothing is uploaded.</p>
+<p class="get"><a class="button" href="https://github.com/AndreiBerkeley/song-video-synthesizer/archive/refs/heads/main.zip">Download the app</a> <a href="https://github.com/AndreiBerkeley/song-video-synthesizer">or see the code on GitHub</a></p>
+<ol>
+  <li>Unpack the download and open a terminal in its folder. You need Python 3.12.</li>
+  <li>Install it, once:
+<pre>python3.12 -m venv .venv
+.venv/bin/pip install -r requirements.txt</pre>
+  On Windows:
+<pre>py -3.12 -m venv .venv
+.venv\Scripts\pip install -r requirements.txt</pre></li>
+  <li>Start it with <code>.venv/bin/python run.py</code> (Windows: <code>.venv\Scripts\python run.py</code>) and open <code>http://127.0.0.1:7860</code> in your browser.</li>
+  <li>Choose a folder of videos from a trip, add a song, and press <b>Make the film</b>.</li>
+</ol>
+<p class="small">Cuts and slow dissolves need nothing more. Recognising what clips show and the AI blend each need a model that is downloaded once; the <a href="https://github.com/AndreiBerkeley/song-video-synthesizer#readme">README</a> says how.</p>
+</section>
+
 <section>
 <h2>How we got here</h2>
 <p>The project started somewhere else. The course suggested "video and audio synchronisation, think Fantasia", and our first version was a walk through European cities, using public walking-tour videos, in which the music decided which street you were on. The hard part was changing city without it feeling like a change of scene. Cuts, crossfades and moving seams all failed that test, which is what led to repainting the in-between frames with a diffusion model.</p>
@@ -172,7 +190,7 @@
 
 <section class="sources">
 <h2>What we built on</h2>
-<p>The full list, with the evidence for every rule and the rules we dropped, is in <a href="https://github.com/altenb-d/beatcut/blob/app/docs/matching_rules.md">the rules document</a>.</p>
+<p>The full list, with the evidence for every rule and the rules we dropped, is in <a href="https://github.com/AndreiBerkeley/song-video-synthesizer/blob/main/docs/matching_rules.md">the rules document</a>.</p>
 <ul>
   <li><b>Earlier systems.</b> Foote, Cooper &amp; Girgensohn 2002, Creating music videos using automatic media analysis, ACM Multimedia. Liao, Yu, Gong &amp; Cheng 2015, audeosynth: music-driven video montage, ACM TOG 34(4).</li>
   <li><b>Listening.</b> Ellis 2007, Beat tracking by dynamic programming. Davies &amp; Plumbley 2006, downbeat extraction. Foote 2000, audio novelty. Aljanaki, Yang &amp; Soleymani 2017, the DEAM dataset, PLoS ONE 12(3).</li>
